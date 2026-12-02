@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>YU-1014 바지선 선체 3D</title>
+<meta name="author" content="PETER PARK">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 다크 그라파이트 뷰어 한 화면 + 아래로 도면 근거 표. 강조색은 도면 노란 표식 하나만 쓴다. */
+:root{
+  --bg:#1b1e21; --panel:#24282c; --panel2:#2c3136; --line:#3a4046; --fg:#dfe2e4; --mute:#8d959c;
+  --accent:#f2b705; --accent-ink:#1b1e21; --warn:#e0262f;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg);font-family:var(--sans)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.bar{height:46px;display:flex;align-items:center;gap:12px;background:var(--panel);border-bottom:1px solid var(--line);
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));position:relative;z-index:20}
+.ttl{flex:none;font-size:12.5px;white-space:nowrap;color:var(--mute)}
+.ttl b{color:var(--fg);font-weight:600;margin-right:6px;font-family:var(--mono)}
+.menu{display:flex;gap:4px;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none}
+.menu::-webkit-scrollbar{display:none}
+.menu button{flex:none;height:30px;padding:0 11px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);
+  font:500 12.5px var(--sans);border-radius:3px;cursor:pointer}
+.menu button:hover{border-color:#59616a}
+.menu button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.menu button:focus-visible,.pop button:focus-visible,.pop input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.viewer{position:relative;height:calc(100dvh - 46px);min-height:420px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 35%,#30363b 0%,#1d2124 70%)}
+.viewer canvas#c{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-50%);font:500 10.5px var(--mono);color:#e9ecee;white-space:nowrap;
+  text-shadow:0 0 3px #000,0 0 2px #000;letter-spacing:.02em}
+.lb.tank{color:#cfd6db}
+.lb.blk{color:var(--accent-ink);background:var(--accent);padding:1px 5px;border-radius:2px;text-shadow:none;font-weight:600}
+.lb.fr{color:#aab2b8;font-size:9.5px}
+.lb.lug{color:#ffb39f;font-size:9.5px}
+.lb.ref{color:#9fd0e0;font-size:9.5px}
+.pop{position:absolute;left:10px;top:10px;width:308px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto;
+  background:rgba(36,40,44,.97);border:1px solid var(--line);border-radius:4px;padding:12px 12px 10px;z-index:15;font-size:12.5px}
+.pop h3{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.06em}
+.pop h4{margin:12px 0 6px;font-size:11.5px;font-weight:600;color:var(--mute)}
+.pop .row{display:flex;align-items:center;gap:8px;padding:3px 0}
+.pop label{cursor:pointer}
+.pop .grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pop button{height:28px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:500 12px var(--sans);border-radius:3px;cursor:pointer;padding:0 8px}
+.pop button:hover{border-color:#59616a}
+.pop button.on{border-color:var(--accent);color:var(--accent)}
+.pop input[type=range]{flex:1;accent-color:var(--accent)}
+.pop .val{font:12px var(--mono);color:var(--mute);min-width:64px;text-align:right}
+.pop p{margin:6px 0;color:#c4c9cd;line-height:1.55}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.4)}
+#coord{position:absolute;right:10px;top:10px;background:rgba(27,30,33,.88);border:1px solid var(--line);border-radius:3px;
+  padding:6px 9px;font:11.5px var(--mono);color:#cfd4d8;min-width:210px;z-index:5;pointer-events:none;line-height:1.55}
+#coord .nm{color:var(--accent);font-family:var(--sans);font-weight:500;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#erBar{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100% - 300px));background:rgba(27,30,33,.9);border:1px solid var(--line);border-radius:3px;padding:5px 8px;font-size:12px;color:#dfe3e6;z-index:7;line-height:1.45}
+#erBar .er-r{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow-x:auto}
+#erBar button{flex:none;height:24px;min-width:24px;padding:0 7px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:500 11.5px var(--mono);border-radius:2px;cursor:pointer}
+#erBar button.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+#erBar button.dn{color:#8f979d}
+#erBar .sep{width:1px;height:16px;background:var(--line);margin:0 4px;flex:none}
+#erBar .er-t{margin-top:4px;color:#c9ced2;font-size:11.5px}
+#erBar .er-t b{color:var(--accent);font-weight:600}
+@media (max-width:760px){#erBar{top:auto;bottom:118px;max-width:calc(100% - 16px)}}
+#gizmo{position:absolute;left:8px;bottom:8px;width:104px;height:104px;z-index:4;pointer-events:none}
+#legend{position:absolute;left:120px;bottom:12px;right:330px;display:flex;flex-wrap:wrap;gap:4px 12px;font:11px var(--sans);color:#c3c8cc;z-index:4;pointer-events:none}
+#sel{position:absolute;right:10px;bottom:10px;width:300px;max-width:calc(100% - 20px);background:rgba(36,40,44,.97);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;z-index:6;font-size:12.5px}
+#sel .x{position:absolute;right:6px;top:4px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;line-height:1}
+#sel h4{margin:0 22px 6px 0;font-size:13px;font-weight:600}
+#sel table{width:100%;border-collapse:collapse;font-size:12px}
+#sel td{padding:2px 0;vertical-align:top}
+#sel td:first-child{color:var(--mute);width:62px}
+#sel .mono{font-family:var(--mono)}
+#sel button{margin-top:8px;height:28px;border:1px solid var(--accent);background:none;color:var(--accent);border-radius:3px;font:500 12px var(--sans);cursor:pointer;padding:0 10px}
+#drag{position:absolute;border:1.5px dashed var(--accent);background:rgba(242,183,5,.08);z-index:8;pointer-events:none}
+#hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font:500 12px var(--sans);
+  padding:5px 10px;border-radius:3px;z-index:9}
+#busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,22,25,.6);z-index:30;font:13px var(--sans)}
+.sheet{padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  max-width:1280px;margin:0 auto}
+.sheet h2{font-size:15px;font-weight:600;margin:28px 0 8px;letter-spacing:.01em}
+.sheet h2 small{font-weight:400;color:var(--mute);font-size:12px;margin-left:8px}
+.sheet p{color:#c4c9cd;line-height:1.65;max-width:72ch;font-size:13.5px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:3px}
+table.t{border-collapse:collapse;width:100%;font-size:12.5px;min-width:640px}
+table.t th,table.t td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{background:var(--panel);color:var(--mute);font-weight:500;font-size:11.5px;white-space:nowrap}
+table.t td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t tr.ck{cursor:pointer}
+table.t tr.ck:hover td{background:var(--panel)}
+ol.as{padding-left:20px;color:#c4c9cd;font-size:13px;line-height:1.7;max-width:90ch}
+.foot{margin-top:28px;color:var(--mute);font-size:12px}
+@media (max-width:640px){
+  .ttl span{display:none}
+  #legend{display:none}
+  #coord{min-width:0;font-size:10.5px;max-width:58%}
+  #sel{width:auto;left:10px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+
+<header class="bar">
+  <div class="ttl"><b>YU-1014</b><span>3,000 DWT 오일·케미컬 바지선 · 선체 구조 3D</span></div>
+  <nav class="menu" id="menu">
+    <button data-p="view">시점</button>
+    <button data-a="zone" id="bZone">⌗영역확대</button>
+    <button data-p="layer">표시</button>
+    <button data-p="struct">구조</button>
+    <button data-p="color">색상</button>
+    <button data-p="clip">단면</button>
+    <button data-p="block">블록</button>
+    <button data-p="erect">탑재</button>
+    <button data-p="fab">F01C 반전</button>
+    <button data-p="mass">중량·용적</button>
+    <button data-p="pdf">PDF</button>
+    <button data-p="info">정보</button>
+    <button data-a="list">목록↓</button>
+  </nav>
+</header>
+
+<section class="viewer" id="viewer">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+  <div class="pop" id="pop" hidden></div>
+  <div id="erBar" hidden></div>
+  <div id="coord"><div class="nm" id="cName">부재에 커서를 올리면 위치를 표시한다</div><div id="cXYZ">X — · FR — · Y — · Z —</div></div>
+  <canvas id="gizmo" width="208" height="208"></canvas>
+  <div id="legend"></div>
+  <div id="sel" hidden></div>
+  <div id="drag" hidden></div>
+  <div id="hint" hidden></div>
+  <div id="busy">도면 치수로 선체를 구성하는 중이다</div>
+</section>
+
+<section class="sheet" id="list">
+  <h2>주요 요목 <small>B-103 LINES &amp; OFF-SET, H-202 CONSTRUCTION PROFILE</small></h2>
+  <div class="tw"><table class="t" id="tPart"></table></div>
+
+  <h2>블록 분할과 탑재 순서 <small>H-220 BLOCK DIVISION · 행을 누르면 해당 블록만 보인다</small></h2>
+  <div class="tw"><table class="t" id="tBlk"></table></div>
+  <h3 style="margin:18px 0 8px;font-size:14px">리프팅 아이 위치 (계획안)</h3>
+  <div class="tw"><table class="t" id="tLug"></table></div>
+  <p id="lugNote"></p>
+  <h3 style="margin:18px 0 8px;font-size:14px">F01C 블록 제작·반전 순서</h3>
+  <div class="tw"><table class="t" id="tFab"></table></div>
+  <p id="fabNote"></p>
+  <h3 style="margin:18px 0 8px;font-size:14px">블록 탑재 순서</h3>
+  <div class="tw"><table class="t" id="tEr"></table></div>
+  <p id="erNote"></p>
+  <p>탑재 순서(ERECTION PLAN)는 U01C·U02C·B01C·B02C를 묶은 M01C와 U03C·U04C·B03C·B04C를 묶은 M02C를 먼저 만들고, 이를 합쳐 M10C로 한다. 선미 A01C에는 갑판실 H01C를 얹고, M02C에는 갑판창고 S01C를 얹은 뒤 선수 F01C를 붙인다.</p>
+
+  <h2>블록별 강재 중량과 무게중심 <small>모형의 판 면적 × 두께 × 7.85 t/m³ · 행을 누르면 해당 블록만 보인다</small></h2>
+  <div class="tw"><table class="t" id="tW"></table></div>
+  <p id="wNote"></p>
+
+  <h2>부재 구분별 중량</h2>
+  <div class="tw"><table class="t" id="tWL"></table></div>
+
+  <h2>탱크 용적표 <small>형(MOULDED) 치수 기준 · 행을 누르면 해당 위치로 이동한다</small></h2>
+  <div class="tw"><table class="t" id="tTank"></table></div>
+  <p id="tkNote"></p>
+
+  <h2>구획 <small>H-202, H-203 · 행을 누르면 해당 위치로 이동한다</small></h2>
+  <div class="tw"><table class="t" id="tCmp"></table></div>
+
+  <h2>주요 부재 규격 <small>H-201 MIDSHIP SECTION, H-202, H-203, H-204, H-206 ~ H-209</small></h2>
+  <div class="tw"><table class="t" id="tMem"></table></div>
+
+  <h2>반영 도면</h2>
+  <div class="tw"><table class="t" id="tDwg"></table></div>
+
+  <h2>도면에 없어 가정한 사항</h2>
+  <ol class="as" id="tAs"></ol>
+  <p class="foot">작성 PETER PARK · 좌표 X는 AP 기준 선수 방향(+), Y는 중심선 기준 좌현(+), Z는 기선 위(+)이며 단위는 m이다. 늑골간격은 AP~FR88 600, FR88~FR90 500, FR90~FP 600이다.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+/* ================= 기본 치수 (도면값) ================= */
+const LBP=59, BRD=16, DEP=5, DLWL=4.0, ZIB=1.15, ZSTR=3.1, YLB=7.1, YHOP=6.6;
+const CX0=8.4, CX1=52.8; // FR14 ~ FR88 화물구역
+const xFR=f=>f<=88?0.6*f:(f<=90?52.8+0.5*(f-88):53.8+0.6*(f-90));
+const frOf=x=>x<=52.8?x/0.6:(x<=53.8?88+(x-52.8)/0.5:90+(x-53.8)/0.6);
+function frTxt(x){const f=Math.round(frOf(x));const r=Math.round((x-xFR(f))*1000);return 'FR'+f+(r?(r>0?'+':'')+r:'');}
+const BHD_FR=[14,30,45,60,75,88];
+const WEB_FR=(()=>{const a=[];for(let i=0;i<BHD_FR.length-1;i++){for(let f=BHD_FR[i]+3;f<=BHD_FR[i+1]-3;f+=3)a.push(f);}return a;})();
+const DWG={L:'B-103-00 LINES & OFF-SET',M:'H-201-00 MIDSHIP SECTION',C:'H-202-00 CONSTRUCTION PROFILE',S:'H-203-00 SHELL EXPANSION',A:'H-204-00 AFT PART CONST.',MP:'H-205-01 MID PART CONST.',F:'H-206-00 FORE PART CONST.',H:'H-207-00 DECK HOUSE CONST.',DS:'H-208-00 DECK STORE CONST.',W:'H-209-00 WINDLASS CASING CONST.',BD:'H-220-00 BLOCK DIVISION'};
+
+/* ================= 선형: 오프셋표 → 단면 ================= */
+function arc(cy,cz,r){const o=[];for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;o.push([cy+r*Math.sin(a),cz-r*Math.cos(a)]);}return o;}
+const STN=[
+ {x:0,     zb:2.0,  hb:6.5,  bil:[...arc(6.5,2.5,.5),[7,3]],                 d:[7,5.021]},
+ {x:1.475, zb:.717, hb:7.5,  bil:[...arc(7.5,1.217,.5),[8,3]],               d:[8,5.0]},
+ {x:2.95,  zb:0,    hb:7.5,  bil:[...arc(7.5,.5,.5),[8,3]],                  d:[8,5.0]},
+ {x:50.15, zb:0,    hb:7.5,  bil:[...arc(7.5,.5,.5),[8,3]],                  d:[8,5.0]},
+ {x:53.1,  zb:.037, hb:7.41, bil:[[7.41,.037],[7.6,.06],[7.75,.12],[7.86,.2],[7.93,.3],[7.97,.4],[7.991,.5],[8,.7],[8,1.2],[8,3]], d:[8,5.0]},
+ {x:54.575,zb:.362, hb:6.749,bil:[[6.749,.362],[7.05,.38],[7.25,.42],[7.484,.5],[7.68,.7],[7.841,1],[7.94,1.5],[7.984,2],[7.999,2.5],[8,3]], d:[8,5.0]},
+ {x:56.05, zb:1.076,hb:5.75, bil:[[5.75,1.076],[6.2,1.11],[6.6,1.2],[6.85,1.32],[7.063,1.5],[7.452,2],[7.664,2.5],[7.796,3]], d:[7.796,5.004]},
+ {x:57.525,zb:2.038,hb:4.75, bil:[[4.75,2.038],[5.3,2.07],[5.8,2.16],[6.2,2.3],[6.457,2.5],[6.75,2.75],[6.969,3]], d:[6.969,5.022]},
+ {x:59,    zb:3.0,  hb:3.75, bil:[[3.75,3],[3.75,3]],                        d:[3.75,5.09]}
+];
+function plen(P){let s=0;for(let i=1;i<P.length;i++)s+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return s;}
+function resample(P,n){
+  const L=plen(P);if(L<1e-9)return Array.from({length:n},()=>[P[0][0],P[0][1]]);
+  const o=[];let seg=0,acc=0;
+  for(let k=0;k<n;k++){const t=L*k/(n-1);
+    while(seg<P.length-2){const l=Math.hypot(P[seg+1][0]-P[seg][0],P[seg+1][1]-P[seg][1]);if(acc+l>=t-1e-12)break;acc+=l;seg++;}
+    const l=Math.hypot(P[seg+1][0]-P[seg][0],P[seg+1][1]-P[seg][1])||1e-9;const u=Math.min(1,Math.max(0,(t-acc)/l));
+    o.push([P[seg][0]+(P[seg+1][0]-P[seg][0])*u,P[seg][1]+(P[seg+1][1]-P[seg][1])*u]);}
+  return o;}
+const NF=7,NB=14,NU=7; // 선저 평판, 빌지, 선측 구간 점 개수
+const STP=STN.map(s=>{const F=resample([[0,s.zb],[s.hb,s.zb]],NF);const B=resample(s.bil,NB);const U=resample([s.bil[s.bil.length-1],s.d],NU);
+  return [...F,...B.slice(1),...U.slice(1)];});
+const NP=STP[0].length, IB0=NF-1, IB1=NF-1+NB-1;
+const SX=STN.map(s=>s.x);
+function mcubic(vals,x){
+  const n=SX.length;if(x<=SX[0])return vals[0];if(x>=SX[n-1])return vals[n-1];
+  let i=0;while(x>SX[i+1])i++;
+  const h=SX[i+1]-SX[i],t=(x-SX[i])/h,d=k=>(vals[k+1]-vals[k])/(SX[k+1]-SX[k]);
+  const di=d(i);let m0=i===0?di:(d(i-1)*di<=0?0:(d(i-1)+di)/2),m1=i===n-2?di:(di*d(i+1)<=0?0:(di+d(i+1))/2);
+  if(Math.abs(di)<1e-12){m0=0;m1=0;}else{const a=m0/di,b=m1/di,s=a*a+b*b;if(s>9){const tau=3/Math.sqrt(s);m0=tau*a*di;m1=tau*b*di;}}
+  const t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*vals[i]+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*vals[i+1]+(t3-t2)*h*m1;}
+const COLS=[];for(let j=0;j<NP;j++){COLS.push([STP.map(p=>p[j][0]),STP.map(p=>p[j][1])]);}
+const RC=4.25, XC=54.75; // 선수 평면 원호 (9.1/2, 9.3/4 반폭과 일치)
+const secCache=new Map();
+function secPts(x){
+  const key=Math.round(x*1000);if(secCache.has(key))return secCache.get(key);
+  const P=COLS.map(c=>[mcubic(c[0],x),mcubic(c[1],x)]);
+  if(x<2.95){const zl=Math.max(0,2*(1-x/2.3)),dz=zl-P[0][1];for(let j=0;j<NP;j++){if(j<=IB0)P[j][1]=zl;else if(j<=IB1)P[j][1]+=dz*(1-(j-IB0)/(IB1-IB0));}}
+  if(x>XC){const c=3.75+Math.sqrt(Math.max(0,RC*RC-(x-XC)*(x-XC)));const y0=P[IB0][0],ye=P[IB1][0];
+    for(let j=IB0+1;j<=IB1;j++){if(ye-y0>1e-6)P[j][0]=y0+(P[j][0]-y0)*(c-y0)/(ye-y0);}
+    for(let j=IB1+1;j<NP;j++)P[j][0]=c;}
+  secCache.set(key,P);return P;}
+const hbDeck=x=>secPts(x)[NP-1][0], zSide=x=>secPts(x)[NP-1][1];
+function deckZ(x,y){const hb=hbDeck(x),zs=zSide(x);if(hb<1)return zs;return zs+0.15*Math.min(1,Math.max(0,(hb-Math.abs(y))/(hb-0.9)));}
+function hbAt(x,z){const P=secPts(x);if(z<P[0][1])return null;for(let i=1;i<NP;i++){const a=P[i-1],b=P[i];if((a[1]-z)*(b[1]-z)<=0&&Math.abs(b[1]-a[1])>1e-9){return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]);}}return P[NP-1][0];}
+function cutZ(P,zc,below){const o=[];
+  if(below){for(let i=0;i<P.length;i++){if(P[i][1]<=zc)o.push(P[i]);else{const a=P[i-1],b=P[i],u=(zc-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*u,zc]);break;}}}
+  else{let st=false;for(let i=0;i<P.length;i++){if(!st){if(P[i][1]>=zc){if(i>0&&P[i][1]>zc){const a=P[i-1],b=P[i],u=(zc-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*u,zc]);}st=true;o.push(P[i]);}}else o.push(P[i]);}}
+  return o;}
+function insZ(P,zs){let o=P.slice();for(const z of zs){for(let i=1;i<o.length;i++){const a=o[i-1],b=o[i];if((a[1]-z)*(b[1]-z)<0){const u=(z-a[1])/(b[1]-a[1]);o.splice(i,0,[a[0]+(b[0]-a[0])*u,z]);break;}}}return o;}
+function fillTo(P,n){const o=P.map(p=>p.slice());while(o.length<n){let bi=0,bl=-1;for(let i=1;i<o.length;i++){const l=Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]);if(l>bl){bl=l;bi=i;}}
+  o.splice(bi,0,[(o[bi][0]+o[bi-1][0])/2,(o[bi][1]+o[bi-1][1])/2]);}return o;}
+function dedupe(P){const o=[];for(const p of P){const q=o[o.length-1];if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>1e-4)o.push(p);}
+  if(o.length>2){const a=o[0],b=o[o.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-4)o.pop();}return o;}
+function halfOutline(x){const P=secPts(x),hb=P[NP-1][0];const d=[];for(let i=1;i<=10;i++){const y=hb*(1-i/10);d.push([y,deckZ(x,y)]);}return dedupe([...P,...d]);}
+function fullContour(x){const h=halfOutline(x);const st=h.slice(1,-1).reverse().map(q=>[-q[0],q[1]]);return dedupe([...h,...st]);}
+function xsRange(a,b){const o=[a];let x=a;while(x<b-1e-6){const st=(x<4||x>49.8)?0.22:1.2;x=Math.min(b,x+st);o.push(x);}
+  for(const s of SX){if(s>a+1e-3&&s<b-1e-3)o.push(s);}
+  if(b>58.9)for(const v of [58.6,58.75,58.85,58.92,58.96,58.985,58.996])if(v>a)o.push(v);return [...new Set(o.map(v=>+v.toFixed(4)))].sort((p,q)=>p-q);}
+
+/* ================= 색상 ================= */
+const THK={6:'#7f93ab',7:'#5e9e9b',8:'#79a86b',9:'#c4b45a',10:'#d0894a',11:'#c4625b',12:'#9b5d8f'};
+const BLK={A01C:'#b4815a',B01C:'#5d7f9b',U01C:'#86a8c2',B02C:'#5f8656',U02C:'#94b486',B03C:'#7f6497',U03C:'#aa92bf',B04C:'#94604f',U04C:'#c4927f',F01C:'#4a8c86',H01C:'#c9b458',S01C:'#cc7b3d'};
+const PAINT={af:'#7a2f25',top:'#3a444b',deck:'#5a6554',inner:'#9fa098',ib:'#8c8e86',bhd:'#b2b0a5',frm:'#a7a8a0',lng:'#7f827b',house:'#cdc9bd'};
+const cc=new Map();const col=h=>{if(!cc.has(h))cc.set(h,new THREE.Color(h));return cc.get(h);};
+function shellThk(x,y,z){
+  if(x>52.8)return z<1.2?12:(z<3.05?10:9);
+  if(x<8.4)return z<2.05?10:9;
+  if(z<0.02)return Math.abs(y)<0.9?12:10;
+  if(z<ZIB)return 10;return 9;}
+const MODES=['paint','thk','blk'];
+let colorMode='paint';
+
+/* ================= three.js 장면 ================= */
+const canvas=document.getElementById('c'),viewer=document.getElementById('viewer');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setClearColor(0x000000,0);
+const scene=new THREE.Scene();
+const FOV=40,H0=8;
+const pcam=new THREE.PerspectiveCamera(FOV,1,0.1,800);pcam.up.set(0,0,1);
+const ocam=new THREE.OrthographicCamera(-H0,H0,H0,-H0,-500,800);ocam.up.set(0,0,1);
+let camera=pcam;
+const controls=new THREE.OrbitControls(pcam,canvas);controls.enableDamping=true;controls.dampingFactor=.12;controls.screenSpacePanning=true;
+controls.target.set(29.5,0,2.5);
+scene.add(new THREE.HemisphereLight(0xeef2f5,0x4a4236,1.0));
+const dl1=new THREE.DirectionalLight(0xffffff,0.7);dl1.position.set(-30,40,60);scene.add(dl1);
+const dl2=new THREE.DirectionalLight(0xffffff,0.55);dl2.position.set(60,-50,20);scene.add(dl2);scene.add(dl2.target);
+const clipPlanes=[new THREE.Plane(new THREE.Vector3(1,0,0),5),new THREE.Plane(new THREE.Vector3(-1,0,0),64),new THREE.Plane(new THREE.Vector3(0,1,0),10),
+  new THREE.Plane(new THREE.Vector3(0,-1,0),10),new THREE.Plane(new THREE.Vector3(0,0,1),2),new THREE.Plane(new THREE.Vector3(0,0,-1),10)];
+renderer.clippingPlanes=clipPlanes;
+const CD={x0:-20,x1:80,y0:-15,y1:15,z0:-3,z1:16};const CLIP=Object.assign({},CD);const clipOn=()=>CLIP.x0>CD.x0||CLIP.x1<CD.x1||CLIP.y0>CD.y0||CLIP.y1<CD.y1||CLIP.z0>CD.z0||CLIP.z1<CD.z1;
+function applyClip(){clipPlanes[0].constant=-CLIP.x0;clipPlanes[1].constant=CLIP.x1;clipPlanes[2].constant=-CLIP.y0;clipPlanes[3].constant=CLIP.y1;clipPlanes[4].constant=-CLIP.z0;clipPlanes[5].constant=CLIP.z1;
+  clipBox.visible=clipOn();
+  clipBox.box.min.set(Math.max(CLIP.x0,-1),Math.max(CLIP.y0,-8.5),Math.max(CLIP.z0,-.2));clipBox.box.max.set(Math.min(CLIP.x1,60),Math.min(CLIP.y1,8.5),Math.min(CLIP.z1,7.8));}
+const clipBox=new THREE.Box3Helper(new THREE.Box3(),0xf2b705);clipBox.visible=false;scene.add(clipBox);
+const inClip=p=>p.x>=CLIP.x0-1e-3&&p.x<=CLIP.x1+1e-3&&p.y>=CLIP.y0-1e-3&&p.y<=CLIP.y1+1e-3&&p.z>=CLIP.z0-1e-3&&p.z<=CLIP.z1+1e-3;
+
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,metalness:.15,roughness:.72});
+const shellMat=mat.clone();shellMat.transparent=true;shellMat.opacity=.2;const deckMat=mat.clone();deckMat.transparent=true;deckMat.opacity=.2;
+const edgeMat=new THREE.LineBasicMaterial({color:0x15181a,transparent:true,opacity:.45});
+const lineMat=new THREE.LineBasicMaterial({color:0x111416,transparent:true,opacity:.55});
+const seamMat=new THREE.LineBasicMaterial({color:0xf2b705,transparent:true,opacity:.85});
+
+class Batch{constructor(){this.p=[];this.bv=0;this.bm=[0,0,0];}
+  tri(a,b,c){this.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);}
+  quad(a,b,c,d){this.tri(a,b,c);this.tri(a,c,d);}
+  box(cx,cy,cz,lx,ly,lz){const vv=lx*ly*lz;this.bv+=vv;this.bm[0]+=vv*cx;this.bm[1]+=vv*cy;this.bm[2]+=vv*cz;const X=[cx-lx/2,cx+lx/2],Y=[cy-ly/2,cy+ly/2],Z=[cz-lz/2,cz+lz/2],v=(i,j,k)=>[X[i],Y[j],Z[k]];
+    this.quad(v(0,0,0),v(1,0,0),v(1,1,0),v(0,1,0));this.quad(v(0,0,1),v(1,0,1),v(1,1,1),v(0,1,1));this.quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1));
+    this.quad(v(0,1,0),v(1,1,0),v(1,1,1),v(0,1,1));this.quad(v(0,0,0),v(0,1,0),v(0,1,1),v(0,0,1));this.quad(v(1,0,0),v(1,1,0),v(1,1,1),v(1,0,1));}
+  poly(contour,holes,map){const C=contour.map(q=>new THREE.Vector2(q[0],q[1])),Hs=(holes||[]).map(h=>h.map(q=>new THREE.Vector2(q[0],q[1])));
+    const f=THREE.ShapeUtils.triangulateShape(C,Hs);const all=C.concat(...Hs);for(const t of f)this.tri(map(all[t[0]]),map(all[t[1]]),map(all[t[2]]));}
+  strip(A,B){for(let i=0;i<A.length-1;i++)this.quad(A[i],A[i+1],B[i+1],B[i]);}
+  geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.computeVertexNormals();return g;}
+  get empty(){return this.p.length===0;}}
+function rr(cu,cv,w,h,n=20){const o=[],a=w/2,b=h/2,r=Math.min(a,b)*.92;
+  const cs=[[cu+a-r,cv+b-r,0],[cu-a+r,cv+b-r,1],[cu-a+r,cv-b+r,2],[cu+a-r,cv-b+r,3]];
+  for(const [x,y,q] of cs){for(let i=0;i<=n/4;i++){const t=(q+i/(n/4))*Math.PI/2;o.push([x+r*Math.cos(t),y+r*Math.sin(t)]);}}return o;}
+
+const model=new THREE.Group();scene.add(model);
+const refG=new THREE.Group();scene.add(refG);
+const groups={},parts=[],edgeObjs=[],lineObjs=[],labels=[];
+function colorize(geo,info){const pos=geo.attributes.position,n=pos.count,cols={};
+  for(const m of MODES){const a=new Float32Array(n*3);
+    for(let i=0;i<n;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);let h;
+      if(m==='blk')h=BLK[info.block];else if(m==='thk'){const t=info.thkFn?info.thkFn(x,y,z):info.thk;h=THK[t]||'#8a8f93';}else h=info.paintFn?info.paintFn(x,y,z):info.paint;
+      const c=col(h);a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;}cols[m]=a;}
+  geo.userData.cols=cols;geo.setAttribute('color',new THREE.BufferAttribute(cols[colorMode].slice(),3));}
+const RHO=7.85;
+function massOf(geo,info){if(info.noMass)return {w:0,c:[0,0,0]};if(info.vol)return {w:info.vol*RHO,c:info.cgv};
+  const p=geo.attributes.position.array,ix=geo.index?geo.index.array:null,n=ix?ix.length/3:p.length/9;let W=0;const M=[0,0,0];
+  const g=(k)=>{const i=ix?ix[k]:k;return [p[i*3],p[i*3+1],p[i*3+2]];};
+  for(let t=0;t<n;t++){const a=g(t*3),b=g(t*3+1),c=g(t*3+2);const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+    const ar=.5*Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]);if(!ar)continue;
+    const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;const th=info.thkFn?info.thkFn(cx,cy,cz):info.thk;const w=ar*th/1000*RHO;
+    W+=w;M[0]+=w*cx;M[1]+=w*cy;M[2]+=w*cz;}
+  return {w:W,c:W?[M[0]/W,M[1]/W,M[2]/W]:[0,0,0]};}
+function addPart(g,src,info){if(src instanceof Batch&&src.bv>0){info.vol=src.bv;info.cgv=src.bm.map(v=>v/src.bv);}
+  const geo=src instanceof Batch?src.geo():src;if(!geo.attributes.position.count)return null;const ms=massOf(geo,info);info.w=ms.w;info.cg=ms.c;
+  colorize(geo,info);const m=new THREE.Mesh(geo,info.layer==='shell'?shellMat:info.layer==='deck'?deckMat:mat);m.userData=info;g.add(m);parts.push(m);
+  if(info.edges!==false){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,info.layer==='shell'?60:25),edgeMat);e.userData={layer:info.layer,block:info.block};g.add(e);edgeObjs.push(e);}
+  return m;}
+function addLines(g,segs,layer,block,m=lineMat){const p=[];for(const [a,b] of segs)p.push(...a,...b);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  const l=new THREE.LineSegments(geo,m);l.userData={layer,block};g.add(l);lineObjs.push(l);return l;}
+function polySegs(P){const s=[];for(let i=0;i<P.length-1;i++)s.push([P[i],P[i+1]]);return s;}
+function addLabel(text,short,pos,layer,block,cls){const el=document.createElement('div');el.className='lb '+(cls||'');el.textContent=text;document.getElementById('labels').appendChild(el);
+  labels.push({el,text,short:short||text,pos:new THREE.Vector3(...pos),layer,block,cls});}
+
+/* ================= 부재 생성기 ================= */
+const inR=(a,b,x0,x1)=>{const lo=Math.max(a,x0),hi=Math.min(b,x1);return hi-lo>1e-4?[lo,hi]:null;};
+function gridGeo(rows){const pos=[],idx=[],R=rows.length,C=rows[0].length;for(const r of rows)for(const p of r)pos.push(...p);
+  for(let i=0;i<R-1;i++)for(let j=0;j<C-1;j++){const a=i*C+j,b=a+1,c=a+C,d=c+1;idx.push(a,c,b,b,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+function mergeGeos(gs){const pos=[],idx=[];let off=0;for(const g of gs){const p=g.attributes.position.array;pos.push(...p);for(const i of g.index.array)idx.push(i+off);off+=p.length/3;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+
+function buildShell(g,blk,a,b,mode){
+  const xs=xsRange(a,b);const M=mode==='all'?NP+16:34;
+  const rowsP=xs.map(x=>{let P=secPts(x);if(mode!=='all')P=cutZ(P,ZIB,mode==='below');P=insZ(P,[DLWL-.004,DLWL+.004,ZIB-.004,ZIB+.004,1.196,1.204,3.046,3.054]);return fillTo(P,M).map(q=>[x,q[0],q[1]]);});
+  const rowsS=rowsP.map(r=>r.map(p=>[p[0],-p[1],p[2]]));
+  const info={layer:'shell',block:blk,name:'외판 (SHELL PLATE)',spec:'선저 10, 킬판 12×1,800, 빌지 10, 선측 9 (화물부)',thkFn:shellThk,
+    paintFn:(x,y,z)=>z<DLWL?PAINT.af:PAINT.top,src:DWG.S+', '+DWG.M,basis:'도면값',prio:9,edges:false};
+  addPart(g,mergeGeos([gridGeo(rowsP),gridGeo(rowsS)]),info);
+  // 외판 위 FR 단면선(10늑골마다)
+  const segs=[];for(let f=10;f<=98;f+=10){const x=xFR(f);if(x<a-1e-6||x>b+1e-6)continue;let P=secPts(x);if(mode!=='all')P=cutZ(P,ZIB,mode==='below');
+    const pp=P.map(q=>[x,q[0]+.004,q[1]]),ps=P.map(q=>[x,-q[0]-.004,q[1]]);segs.push(...polySegs(pp),...polySegs(ps));}
+  if(segs.length)addLines(g,segs,'shell',blk);
+}
+function buildDeck(g,blk,a,b){const xs=xsRange(a,b);const rows=xs.map(x=>{const hb=hbDeck(x),r=[];for(let i=0;i<=24;i++){const y=hb*(i/12-1);r.push([x,y,deckZ(x,y)]);}return r;});
+  addPart(g,gridGeo(rows),{layer:'deck',block:blk,name:'상갑판 (UPPER DECK)',spec:'9 mm, 캠버 150 (직선형, 중앙 평탄부 900×2)',thk:9,paint:PAINT.deck,src:DWG.C+', '+DWG.M,basis:'도면값',prio:8,edges:false});}
+function splitZ(C,z,keepBelow){const o=[];const inn=p=>keepBelow?p[1]<=z:p[1]>=z;for(let i=0;i<C.length;i++){const a=C[i],b=C[(i+1)%C.length];if(inn(a))o.push(a);
+  if(inn(a)!==inn(b)){const u=(z-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*u,z]);}}return dedupe(o);}
+function buildPlaneBhd(g,blk,x,name,thk,src,basis){const b=new Batch();b.poly(fullContour(x),[],q=>[x,q.x,q.y]);
+  addPart(g,b,{layer:'tbhd',block:blk,name,spec:thk+' mm 평판 격벽',thk,paint:PAINT.bhd,src,basis,prio:5});}
+function offsetPoly(O,d){const n=O.length,o=[];
+  for(let i=0;i<n;i++){const nrm=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return [-dy/l,dx/l];};
+    const n1=i>0?nrm(O[i-1],O[i]):null,n2=i<n-1?nrm(O[i],O[i+1]):null;let v=n1&&n2?[n1[0]+n2[0],n1[1]+n2[1]]:(n1||n2);const l=Math.hypot(v[0],v[1])||1;v=[v[0]/l,v[1]/l];
+    const ref=n1||n2;const k=Math.min(2.5,1/Math.max(.3,v[0]*ref[0]+v[1]*ref[1]));o.push([O[i][0]+v[0]*d*k,O[i][1]+v[1]*d*k]);}return o;}
+function buildRing(g,blk,x,depth,name,spec,thk,src,basis){const O=halfOutline(x);const I=offsetPoly(O,depth);const b=new Batch();
+  b.strip(O.map(q=>[x,q[0],q[1]]),I.map(q=>[x,q[0],q[1]]));b.strip(O.map(q=>[x,-q[0],q[1]]),I.map(q=>[x,-q[0],q[1]]));
+  addPart(g,b,{layer:'frames',block:blk,name,spec,thk,paint:PAINT.frm,src,basis,prio:3});}
+
+function buildCargoBelow(g,blk,a,b){
+  // 내저판
+  const xs=xsRange(a,b);const rows=xs.map(x=>{const h=hbAt(x,ZIB);const r=[];for(let i=0;i<=20;i++){r.push([x,h*(i/10-1),ZIB]);}return r;});
+  addPart(g,gridGeo(rows),{layer:'ib',block:blk,name:'내저판 (INNER BOTTOM)',spec:'10 mm, BL+1,150',thk:10,paint:PAINT.ib,src:DWG.M,basis:'도면값',prio:6,edges:false});
+  // 늑판
+  const fl=new Batch(),wf=new Batch();
+  for(const f of [...WEB_FR,...BHD_FR]){const x=xFR(f);if(x<a-1e-6||x>b+1e-6)continue;
+    const pb=cutZ(secPts(x),ZIB,true);const C=dedupe([...pb,...pb.slice(1).reverse().map(q=>[-q[0],q[1]])]);
+    if(BHD_FR.includes(f)){wf.poly(C,[],q=>[x,q.x,q.y]);}
+    else{const H=[];for(const s of [1,-1]){H.push(rr(s*1.5,.575,.4,.6),rr(s*3.6,.575,.65,.5),rr(s*5.7,.575,.4,.6));}fl.poly(C,H,q=>[x,q.x,q.y]);}}
+  if(!fl.empty)addPart(g,fl,{layer:'dbs',block:blk,name:'실체늑판 (SOLID FLOOR)',spec:'9 mm + 90×9 F.B 보강, 경감공 400×600 / 650×500',thk:9,paint:PAINT.inner,src:DWG.M+', '+DWG.S,basis:'도면값',prio:3});
+  if(!wf.empty)addPart(g,wf,{layer:'dbs',block:blk,name:'수밀늑판 (W.T. FLOOR)',spec:'9 mm + BKT',thk:9,paint:PAINT.bhd,src:DWG.S,basis:'도면값',prio:3});
+  // 거더
+  const gd=new Batch(),ck=new Batch();const flx=[...WEB_FR,...BHD_FR].map(xFR).filter(x=>x>a-1e-6&&x<b+1e-6);const pts=[a,...flx,b].sort((p,q)=>p-q);
+  for(const y of [0,2.4,-2.4,4.8,-4.8,6.6,-6.6]){const C=[[a,0],[b,0],[b,ZIB],[a,ZIB]];const H=[];
+    if(y!==0){for(let i=0;i<pts.length-1;i++){if(pts[i+1]-pts[i]>1.2)H.push(rr((pts[i]+pts[i+1])/2,.575,.5,.65));}}
+    (y===0?ck:gd).poly(C,H,q=>[q.x,y,q.y]);}
+  addPart(g,ck,{layer:'dbs',block:blk,name:'중심 킬슨 (CENTER KEELSON)',spec:'9 mm + 125×75×10 A 수평 보강',thk:9,paint:PAINT.inner,src:DWG.S,basis:'도면값',prio:3});
+  addPart(g,gd,{layer:'dbs',block:blk,name:'선저 사이드 거더 (SIDE GIRDER)',spec:'9 mm, CL±2,400 / ±4,800 / ±6,600, 경감공 500×650',thk:9,paint:PAINT.inner,src:DWG.M+', '+DWG.S,basis:'도면값',prio:3});
+  // 선저·내저 종늑골 125x75x10 A
+  const lg=new Batch(),L=b-a,cx=(a+b)/2;
+  for(const k of [1,2,3,5,6,7,9,10,12])for(const s of [1,-1]){const y=s*0.6*k;
+    lg.box(cx,y,.0745,L,.01,.125);lg.box(cx,y+s*.0325,.142,L,.075,.01);
+    lg.box(cx,y,ZIB-.0745,L,.01,.125);lg.box(cx,y+s*.0325,ZIB-.142,L,.075,.01);}
+  addPart(g,lg,{layer:'longs',block:blk,name:'선저·내저 종늑골 (BTM / INN. BTM LONG.)',spec:'125×75×10 A, 간격 600',thk:10,paint:PAINT.lng,src:DWG.M,basis:'도면값',prio:1,edges:false});
+  // 빌지킬
+  const bk=inR(a,b,xFR(22),xFR(80));if(bk){const kb=new Batch(),c=[7.5+.5*Math.SQRT1_2,.5-.5*Math.SQRT1_2],e=[c[0]+.25*Math.SQRT1_2,c[1]-.25*Math.SQRT1_2];
+    for(const s of [1,-1])kb.quad([bk[0],s*c[0],c[1]],[bk[1],s*c[0],c[1]],[bk[1],s*e[0],e[1]],[bk[0],s*e[0],e[1]]);
+    addPart(g,kb,{layer:'appx',block:blk,name:'빌지킬 (BILGE KEEL)',spec:'250×50(90)×12/16 A + 65×9 D.PL, 범위 FR22~FR80(추정)',thk:12,paint:PAINT.af,src:DWG.M,basis:'규격 도면값, 길이 추정',prio:2});}
+  // 외판 블록 경계선 BL+1,150
+  addLines(g,[[[a,hbAt(a,ZIB)+.01,ZIB],[b,hbAt(b,ZIB)+.01,ZIB]],[[a,-hbAt(a,ZIB)-.01,ZIB],[b,-hbAt(b,ZIB)-.01,ZIB]]],'shell',blk,seamMat);
+}
+function corrT(y){const ay=Math.abs(y);if(ay<=0.875)return .2;let s=ay-0.875;const p=s%1.2;
+  if(p<.175)return .2-.4*(p/.175);if(p<.6)return -.2;if(p<.775)return -.2+.4*((p-.6)/.175);return .2;}
+function corrBreaks(lim){const br=new Set([0,.875,lim]);for(let s=.875;s<lim;s+=1.2){for(const d of [0,.175,.6,.775,1.2]){if(s+d<lim)br.add(+(s+d).toFixed(4));}}
+  const pos=[...br].sort((p,q)=>p-q);return [...pos.slice(1).reverse().map(v=>-v),...pos];}
+function buildCargoAbove(g,blk,a,b){
+  const L=b-a,cx=(a+b)/2;
+  const hp=new Batch();for(const s of [1,-1])hp.quad([a,s*YHOP,ZIB],[b,s*YHOP,ZIB],[b,s*YLB,1.9],[a,s*YLB,1.9]);
+  addPart(g,hp,{layer:'lbhd',block:blk,name:'호퍼 경사판 (HOPPER)',spec:'1,750 × 10 mm',thk:10,paint:PAINT.bhd,src:DWG.M,basis:'도면값',prio:5});
+  const lb=new Batch();for(const s of [1,-1])lb.quad([a,s*YLB,1.9],[b,s*YLB,1.9],[b,s*YLB,deckZ(b,YLB)],[a,s*YLB,deckZ(a,YLB)]);
+  addPart(g,lb,{layer:'lbhd',block:blk,name:'선측 종격벽 (SIDE LONG. BHD)',spec:'9 mm, CL±7,100 (선측에서 900)',thk:9,paint:PAINT.bhd,src:DWG.M,basis:'도면값',prio:5});
+  const st=new Batch();for(const s of [1,-1])st.quad([a,s*YLB,ZSTR],[b,s*YLB,ZSTR],[b,s*hbAt(b,ZSTR),ZSTR],[a,s*hbAt(a,ZSTR),ZSTR]);
+  addPart(g,st,{layer:'lbhd',block:blk,name:'선측 스트링거 (SIDE STRINGER)',spec:'9 mm, BL+3,100, 90×9 F.B',thk:9,paint:PAINT.inner,src:DWG.M,basis:'도면값',prio:4});
+  // 중심선 파형 종격벽
+  const xb=[];const ph=x=>((x-CX0)%1.2+1.2)%1.2;for(let x=a;x<b;){xb.push(x);const p=ph(x);const nx=[0,.425,.6,1.025,1.2].map(v=>x-p+v).find(v=>v>x+1e-6);x=Math.min(b,nx);}xb.push(b);
+  const cof=x=>{const p=ph(x);if(p<.425)return .2;if(p<.6)return .2-.4*((p-.425)/.175);if(p<1.025)return -.2;return -.2+.4*((p-1.025)/.175);};
+  const rowsC=xb.map(x=>{const y=cof(x);return [[x,y,ZIB],[x,y,ZSTR],[x,y,deckZ(x,y)]];});
+  const cg=new THREE.BufferGeometry();{const pos=[],idx=[];rowsC.forEach(r=>r.forEach(p=>pos.push(...p)));for(let i=0;i<rowsC.length-1;i++)for(let j=0;j<2;j++){const p=i*3+j;idx.push(p,p+3,p+1,p+1,p+3,p+4);}
+    cg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));cg.setIndex(idx);cg.computeVertexNormals();}
+  addPart(g,cg,{layer:'cbhd',block:blk,name:'중심선 파형 종격벽 (CENTER CORR. BHD)',spec:'9 mm, 파형 깊이 400, 피치 1,200',thk:9,paint:PAINT.bhd,src:DWG.C+', '+DWG.M,basis:'도면값',prio:5});
+  // 횡파형격벽과 이중선측 수밀격벽
+  for(const f of BHD_FR){const x=xFR(f);if(x<a-1e-6||x>b+1e-6||f===14||f===88)continue;
+    const ys=corrBreaks(YLB);const zl=y=>Math.abs(y)<=YHOP?ZIB:ZIB+(Math.abs(y)-YHOP)*1.5;
+    const rows=ys.map(y=>{const xx=x+corrT(y);return [[xx,y,zl(y)],[xx,y,Math.max(zl(y),ZSTR)],[xx,y,deckZ(x,y)]];});
+    const tg=new THREE.BufferGeometry();{const pos=[],idx=[];rows.forEach(r=>r.forEach(p=>pos.push(...p)));for(let i=0;i<rows.length-1;i++)for(let j=0;j<2;j++){const p=i*3+j;idx.push(p,p+3,p+1,p+1,p+3,p+4);}
+      tg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));tg.setIndex(idx);tg.computeVertexNormals();}
+    addPart(g,tg,{layer:'tbhd',block:blk,name:'횡파형격벽 FR'+f+' (TRANS. CORR. BHD)',spec:'11 / 9 mm, 파형 깊이 400, 플랜지 425',thkFn:(x,y,z)=>z<ZSTR+.01?11:9,paint:PAINT.bhd,src:DWG.C+', '+DWG.M,basis:'도면값(두께 경계 높이 추정)',prio:4});
+    const wb=new Batch();const up=cutZ(secPts(x),ZIB,false);
+    for(const s of [1,-1]){const C=dedupe([[YHOP,ZIB],...up,[YLB,deckZ(x,YLB)],[YLB,1.9]]);wb.poly(C,[],q=>[x,s*q.x,q.y]);}
+    addPart(g,wb,{layer:'tbhd',block:blk,name:'이중선측 수밀격벽 FR'+f+' (W.T. BHD)',spec:'9 mm',thk:9,paint:PAINT.bhd,src:DWG.S,basis:'도면값',prio:4});}
+  // 웨브 프레임(이중선측), 갑판 횡보, 브래킷
+  const wbB=new Batch(),dtB=new Batch(),dfB=new Batch();
+  for(const f of WEB_FR){const x=xFR(f);if(x<a-1e-6||x>b+1e-6)continue;const up=cutZ(secPts(x),ZIB,false);
+    for(const s of [1,-1]){const C=dedupe([[YHOP,ZIB],...up,[YLB,deckZ(x,YLB)],[YLB,1.9]]);wbB.poly(C,[rr(7.55,2.45,.5,.65),rr(7.55,4.1,.5,.65)],q=>[x,s*q.x,q.y]);
+      const T=[],B=[];for(let i=0;i<=6;i++){const y=.2+(YLB-.2)*i/6;T.push([x,s*y,deckZ(x,y)-.012]);B.push([x,s*y,deckZ(x,y)-.6]);}dtB.strip(T,B);
+      for(let i=0;i<6;i++){const y0=.2+(YLB-.2)*i/6,y1=.2+(YLB-.2)*(i+1)/6;dfB.quad([x-.1,s*y0,deckZ(x,y0)-.6],[x+.1,s*y0,deckZ(x,y0)-.6],[x+.1,s*y1,deckZ(x,y1)-.6],[x-.1,s*y1,deckZ(x,y1)-.6]);}
+      const z7=deckZ(x,YLB)-.6;dtB.tri([x,s*YLB,z7],[x,s*YLB,z7-.9],[x,s*(YLB-.9),deckZ(x,YLB-.9)-.6]);
+      const z0=deckZ(x,.2)-.6;dtB.tri([x,s*.2,z0],[x,s*.2,z0-.6],[x,s*1.1,deckZ(x,1.1)-.6]);}}
+  if(!wbB.empty)addPart(g,wbB,{layer:'frames',block:blk,name:'이중선측 웨브 프레임 (WEB FRAME)',spec:'9 mm, 경감공 500×650, 간격 1,800 이하',thk:9,paint:PAINT.frm,src:DWG.M,basis:'도면값',prio:3});
+  if(!dtB.empty)addPart(g,dtB,{layer:'frames',block:blk,name:'갑판 횡보 (DECK TRANSVERSE)',spec:'600 × 9 + 200×12 F.B (T), 브래킷 900×900 / 900×600',thk:9,paint:PAINT.frm,src:DWG.M,basis:'도면값',prio:3});
+  if(!dfB.empty)addPart(g,dfB,{layer:'frames',block:blk,name:'갑판 횡보 면재 (FACE PLATE)',spec:'200 × 12 F.B',thk:12,paint:PAINT.lng,src:DWG.M,basis:'도면값',prio:2,edges:false});
+  // 일반 늑골(이중선측) 125x75x10 A
+  const of=new Batch();for(let f=14;f<=88;f++){if(WEB_FR.includes(f)||BHD_FR.includes(f))continue;const x=xFR(f);if(x<a-1e-6||x>b+1e-6)continue;
+    for(const s of [1,-1]){const yo=hbAt(x,3)||8,zm=(ZIB+5)/2,lz=5-ZIB;of.box(x,s*(yo-.0745),zm,.01,.125,lz-.03);of.box(x+.0375,s*(yo-.142),zm,.075,.01,lz-.03);}}
+  if(!of.empty)addPart(g,of,{layer:'frames',block:blk,name:'일반 늑골 (ORD. FRAME)',spec:'125×75×10 A, 간격 600',thk:10,paint:PAINT.lng,src:DWG.M+', '+DWG.C,basis:'도면값',prio:1,edges:false});
+  // 갑판 거더, 갑판 종늑골, 종격벽 종늑골
+  const dg=new Batch();for(const y of [2.4,-2.4,4.8,-4.8]){const z=deckZ(cx,y);dg.box(cx,y,z-.31,L,.009,.6);dg.box(cx,y,z-.616,L,.15,.012);}
+  addPart(g,dg,{layer:'dgird',block:blk,name:'갑판 거더 (DECK GIRDER)',spec:'600×9 + 150×12 F.B (T), CL±2,400 / ±4,800',thk:9,paint:PAINT.frm,src:DWG.M,basis:'도면값',prio:2});
+  const dl=new Batch();for(const k of [1,2,3,5,6,7,9,10,11])for(const s of [1,-1]){const y=s*.6*k,z=deckZ(cx,y);dl.box(cx,y,z-.062,L,.01,.1);dl.box(cx,y+s*.0325,z-.117,L,.075,.01);}
+  for(const s of [1,-1]){const y=s*7.55,z=deckZ(cx,7.55);dl.box(cx,y,z-.062,L,.01,.1);dl.box(cx,y-s*.0325,z-.117,L,.075,.01);}
+  for(const z of [2.5,3.75,4.4])for(const s of [1,-1]){dl.box(cx,s*(YLB+.062),z,L,.1,.01);dl.box(cx,s*(YLB+.117),z-.0325,L,.01,.075);}
+  addPart(g,dl,{layer:'longs',block:blk,name:'갑판·종격벽 종늑골 (DECK / L.BHD LONG.)',spec:'100×75×10 A, 갑판 간격 600',thk:10,paint:PAINT.lng,src:DWG.M,basis:'도면값(종격벽 종늑골 높이 개략)',prio:1,edges:false});
+}
+
+/* ---- 블록별 조립 ---- */
+const BLOCKS=[
+ {id:'A01C',x0:0,x1:8.5,z:'all',fr:'AP ~ FR14+100',desc:'선미부 전체. 트랜섬, 스케그, FR10·FR14 격벽, 펌프룸',grp:'단독'},
+ {id:'B01C',x0:8.5,x1:20.5,z:'below',fr:'FR14+100 ~ FR34+100',desc:'이중저(BL ~ BL+1,150)',grp:'M01C'},
+ {id:'U01C',x0:8.5,x1:20.5,z:'above',fr:'FR14+100 ~ FR34+100',desc:'내저판 위 ~ 상갑판, FR30 횡파형격벽',grp:'M01C'},
+ {id:'B02C',x0:20.5,x1:31.3,z:'below',fr:'FR34+100 ~ FR52+100',desc:'이중저',grp:'M01C'},
+ {id:'U02C',x0:20.5,x1:31.3,z:'above',fr:'FR34+100 ~ FR52+100',desc:'내저판 위 ~ 상갑판, FR45 횡파형격벽',grp:'M01C'},
+ {id:'B03C',x0:31.3,x1:42.1,z:'below',fr:'FR52+100 ~ FR70+100',desc:'이중저',grp:'M02C'},
+ {id:'U03C',x0:31.3,x1:42.1,z:'above',fr:'FR52+100 ~ FR70+100',desc:'내저판 위 ~ 상갑판, FR60 횡파형격벽',grp:'M02C'},
+ {id:'B04C',x0:42.1,x1:52.7,z:'below',fr:'FR70+100 ~ FR88-100',desc:'이중저',grp:'M02C'},
+ {id:'U04C',x0:42.1,x1:52.7,z:'above',fr:'FR70+100 ~ FR88-100',desc:'내저판 위 ~ 상갑판, FR75 횡파형격벽',grp:'M02C'},
+ {id:'F01C',x0:52.7,x1:59,z:'all',fr:'FR88-100 ~ FP',desc:'선수부 전체. 불워크, FR88·FR90 격벽, 체인로커, 윈드라스 케이싱',grp:'단독'},
+ {id:'H01C',x0:1.2,x1:6.0,z:'house',fr:'FR2 ~ FR10',desc:'갑판실, 높이 2,250',grp:'A01C 위'},
+ {id:'S01C',x0:36.0,x1:39.6,z:'house',fr:'FR60 ~ FR66',desc:'갑판창고, 폭 2,400, 높이 2,200',grp:'M02C 위'}];
+const EXI={A01C:-2.5,B01C:-1.5,U01C:-1.5,B02C:-.5,U02C:-.5,B03C:.5,U03C:.5,B04C:1.5,U04C:1.5,F01C:2.5,H01C:-2.5,S01C:.5};
+
+function buildA01C(g){const id='A01C';
+  buildShell(g,id,0,8.5,'all');buildDeck(g,id,0,8.5);
+  for(const kb of [true,false]){const tr=new Batch();const C=splitZ(fullContour(0),DLWL,kb);if(C.length>2)tr.poly(C,[],q=>[0,q.x,q.y]);
+  addPart(g,tr,{layer:'shell',block:id,name:'트랜섬 (TRANSOM)',spec:'AP, 하단 BL+2,000',thk:10,paint:kb?PAINT.af:PAINT.top,src:DWG.L+', '+DWG.A,basis:'형상 도면값, 두께 추정',prio:8});}
+  const sk=new Batch();const zr=x=>2*(1-x/2.3);
+  for(const s of [1,-1]){for(const y of [5.2,5.6])sk.poly([[0.25,0],[2.3,0],[0.25,zr(.25)]],[],q=>[q.x,s*y,q.y]);
+    sk.quad([0.25,s*5.2,0],[2.3,s*5.2,0],[2.3,s*5.6,0],[0.25,s*5.6,0]);sk.quad([0.25,s*5.2,0],[0.25,s*5.6,0],[0.25,s*5.6,zr(.25)],[0.25,s*5.2,zr(.25)]);}
+  addPart(g,sk,{layer:'appx',block:id,name:'스케그 (SKEG, P/S)',spec:'폭 400, AP+250 ~ AP+2,300, CL±5,400',thk:10,paint:PAINT.af,src:DWG.L+', '+DWG.A,basis:'형상 도면값, 두께 추정',prio:2});
+  buildPlaneBhd(g,id,xFR(10),'펌프룸 후부 수밀격벽 FR10 (W.T. BHD)',9,DWG.C+', '+DWG.S,'위치 도면값, 두께 추정');
+  buildPlaneBhd(g,id,xFR(14),'화물구역 후단 수밀격벽 FR14 (W.T. BHD)',9,DWG.C+', '+DWG.S,'위치 도면값, 두께 추정');
+  for(const f of [4,8])buildRing(g,id,xFR(f),.4,'선미 웨브 프레임 FR'+f+' (WEB FRAME)','400×9 + 150×12 F.B (T)',9,DWG.C+', '+DWG.A,'도면값');
+  for(const f of [1,2,3,5,6,7,9,11,12,13])buildRing(g,id,xFR(f),.125,'선미 일반 늑골 FR'+f+' (ORD. FRAME)','125×75×10 A',10,DWG.C,'도면값');
+  {const xs=xsRange(4.8,8.4);const rows=xs.map(x=>{const h=hbAt(x,ZIB);const r=[];for(let i=0;i<=20;i++)r.push([x,h*(i/10-1),ZIB]);return r;});
+   addPart(g,gridGeo(rows),{layer:'ib',block:id,name:'펌프룸 이중저 내저판',spec:'BL+1,150, FR8 ~ FR14',thk:10,paint:PAINT.ib,src:DWG.C,basis:'위치 도면값, 두께 추정',prio:6,edges:false});}
+  {const b=new Batch();for(const s of [1,-1]){const A=[],B=[];for(let x=.3;x<=8.4+1e-6;x+=.3){const h=hbAt(x,3.6);A.push([x,s*h,3.6]);B.push([x,s*(h-.6),3.6]);}b.strip(A,B);}
+   addPart(g,b,{layer:'lbhd',block:id,name:'선미 사이드 스트링거 (SIDE STR. 3600 A/B)',spec:'BL+3,600, 폭 600(개략)',thk:9,paint:PAINT.inner,src:DWG.C+', '+DWG.A,basis:'높이 도면값, 폭 개략',prio:4});}
+  buildCargoBelow(g,id,8.4,8.5);buildCargoAbove(g,id,8.4,8.5);
+}
+function boxWalls(b,x0,x1,y0,y1,zb,h,top=true){const zf=(x,y)=>zb(x,y);const zt=zf((x0+x1)/2,(y0+y1)/2>0?Math.max(0,y0):Math.min(0,y1))+h;const seg=(p,q)=>{const n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.6));const A=[],B=[];
+  for(let i=0;i<=n;i++){const x=p[0]+(q[0]-p[0])*i/n,y=p[1]+(q[1]-p[1])*i/n;A.push([x,y,zf(x,y)]);B.push([x,y,top?zt:zf(x,y)+h]);}b.strip(A,B);};
+  const c=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];for(let i=0;i<4;i++)seg(c[i],c[(i+1)%4]);
+  if(top)b.poly(c,[],q=>[q.x,q.y,zt]);}
+function buildF01C(g){const id='F01C';
+  buildShell(g,id,52.7,59,'all');buildDeck(g,id,52.7,59);
+  for(const kb of [true,false]){const fp=new Batch();const C=splitZ(fullContour(59),DLWL,kb);if(C.length>2)fp.poly(C,[],q=>[59,q.x,q.y]);
+  addPart(g,fp,{layer:'shell',block:id,name:'선수 전면판 (FP)',spec:'BL+3,000 ~ 상갑판, 폭 7,500',thk:10,paint:kb?PAINT.af:PAINT.top,src:DWG.L+', '+DWG.F,basis:'형상 도면값',prio:8});}
+  // 불워크
+  const bw=new Batch(),stay=new Batch();const hB=x=>x<52.8?0:(x<54.3?1.0*(1-Math.cos(Math.PI*(x-52.8)/1.5))/2:1.0);
+  const bxs=[];for(let x=52.8;x<58.5;x+=.15)bxs.push(x);bxs.push(58.5,58.65,58.78,58.88,58.94,58.97,58.99,58.997,59);
+  for(const s of [1,-1]){const A=[],B=[];for(const x of bxs){const hb=hbDeck(x),zs=zSide(x);A.push([x,s*hb,zs]);B.push([x,s*hb,zs+hB(x)]);}bw.strip(A,B);
+    for(let x=54.4;x<58.8;x+=1.2){const hb=hbDeck(x),zs=zSide(x);const hi=hbDeck(x)-.5;stay.tri([x,s*hb,zs],[x,s*hb,zs+.9],[x,s*hi,deckZ(x,hi)]);}}
+  {const A=[],B=[];for(let i=0;i<=10;i++){const y=3.75*(1-2*i/10);A.push([59,y,deckZ(59,y)]);B.push([59,y,zSide(59)+1]);}bw.strip(A,B);
+   for(const y of [-2.4,-1.2,0,1.2,2.4])stay.tri([59,y,deckZ(59,y)],[59,y,deckZ(59,y)+.85],[58.5,y,deckZ(58.5,y)]);}
+  addPart(g,bw,{layer:'bulwark',block:id,name:'선수 불워크 (BULWARK)',spec:'높이 1,000, 상부 250×10 + 90×10 F.B, FR88에서 R2000으로 시작',thk:9,paint:PAINT.top,src:DWG.L+', '+DWG.S,basis:'높이 도면값',prio:6});
+  addPart(g,stay,{layer:'bulwark',block:id,name:'불워크 스테이 (STAY)',spec:'간격 개략 1,200',thk:9,paint:PAINT.top,src:DWG.S,basis:'개략',prio:2});
+  buildPlaneBhd(g,id,xFR(88),'화물구역 전단 수밀격벽 FR88 (O.T. BHD)',9,DWG.C+', '+DWG.S,'위치 도면값, 두께 추정');
+  buildPlaneBhd(g,id,xFR(90),'코퍼댐 전부 수밀격벽 FR90 (W.T. BHD)',9,DWG.C+', '+DWG.S,'위치 도면값, 두께 추정');
+  for(const f of [93,96])buildRing(g,id,xFR(f),.5,'선수 웨브 프레임 FR'+f+' (WEB BEAM)','500×9 + 150×12 F.B (T)',9,DWG.C+', '+DWG.F,'도면값');
+  for(const f of [89,91,92,94,95,97,98])buildRing(g,id,xFR(f),.125,'선수 일반 늑골 FR'+f+' (ORD. FRAME)','125×75×10 A',10,DWG.C,'도면값');
+  const kb=new Batch();for(const y of [0,2.4,-2.4,4.8,-4.8]){const T=[],B=[];for(let x=xFR(90);x<=59;x+=.15){const P=secPts(x);if(P[IB0][0]<Math.abs(y)+.05)break;B.push([x,y,P[0][1]]);T.push([x,y,P[0][1]+.55]);}if(B.length>1)kb.strip(B,T);}
+  addPart(g,kb,{layer:'dbs',block:id,name:'선수 킬슨·사이드 킬슨 (KEELSON)',spec:'550×9 + 300×10 F.B (T)',thk:9,paint:PAINT.inner,src:DWG.F+', '+DWG.S,basis:'도면값',prio:3});
+  const cl=new Batch();for(const s of [1,-1])boxWalls(cl,xFR(90),xFR(94),s>0?.3:-2.3,s>0?2.3:-.3,()=>2.0,deckZ(55,1.3)-2.0,false);
+  for(const s of [1,-1])cl.quad([xFR(90),s*.3,2],[xFR(94),s*.3,2],[xFR(94),s*2.3,2],[xFR(90),s*2.3,2]);
+  addPart(g,cl,{layer:'wlc',block:id,name:'체인로커 (CHAIN LOCKER, P/S)',spec:'FR90 ~ FR94, CL 300 ~ 2,300 (개략)',thk:9,paint:PAINT.bhd,src:DWG.C+', '+DWG.F,basis:'평면 윤곽에서 개략',prio:4});
+  const wc=new Batch();boxWalls(wc,52.8,55.9,-3.6,3.6,(x,y)=>deckZ(x,y),2.5);
+  addPart(g,wc,{layer:'wlc',block:id,name:'윈드라스 케이싱 (WINDLASS CASING)',spec:'FR88 ~ FR93+300, CL±3,600, 높이 2,500, 7 mm + 75×75×6 A',thk:7,paint:PAINT.house,src:DWG.W,basis:'도면값',prio:5});
+  const ws=new Batch();for(let x=53.4;x<55.9;x+=.6)for(const s of [1,-1]){const z=deckZ(x,3.6);ws.box(x,s*3.55,z+1.25,.006,.075,2.48);}
+  addPart(g,ws,{layer:'wlc',block:id,name:'윈드라스 케이싱 수직 보강재',spec:'75×75×6 A',thk:6,paint:PAINT.lng,src:DWG.W,basis:'도면값',prio:1,edges:false});
+  buildCargoBelow(g,id,52.7,52.8);buildCargoAbove(g,id,52.7,52.8);
+}
+function buildH01C(g){const id='H01C';const F=[[2,-1.8],[5,-1.8],[5,-6],[10,-6],[10,6],[3,6],[3,5.4],[2,5.4]].map(p=>[xFR(p[0]),p[1]]);const H=2.25,ZT=deckZ(3,0)+H;
+  const w=new Batch();for(let i=0;i<F.length;i++){const p=F[i],q=F[(i+1)%F.length];const n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.6));const A=[],B=[];
+    for(let k=0;k<=n;k++){const x=p[0]+(q[0]-p[0])*k/n,y=p[1]+(q[1]-p[1])*k/n;A.push([x,y,deckZ(x,y)]);B.push([x,y,ZT]);}w.strip(A,B);}
+  addPart(g,w,{layer:'house',block:id,name:'갑판실 외벽 (DECK HOUSE)',spec:'6 mm + 75×75×6 A, 높이 2,250',thk:6,paint:PAINT.house,src:DWG.H,basis:'도면값',prio:5});
+  const t=new Batch();const mh=rr(1.85,-.8,.84,1.2);t.poly(F,[mh],q=>[q.x,q.y,ZT]);
+  addPart(g,t,{layer:'house',block:id,name:'갑판실 지붕 (HOUSE TOP)',spec:'6 mm + 75×75×6 A 종늑골 간격 600, 맨홀 800×1,200 R100',thk:6,paint:PAINT.house,src:DWG.H,basis:'도면값',prio:6});
+  const s=new Batch();for(let i=0;i<F.length;i++){const p=F[i],q=F[(i+1)%F.length];const L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.floor(L/.6);const ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L;
+    for(let k=1;k<n;k++){const x=p[0]+ux*k*.6,y=p[1]+uy*k*.6;const z=deckZ(x,y);const nx=uy,ny=-ux;s.box(x+nx*-.05,y+ny*-.05,(z+ZT)/2,Math.abs(ux)>.5?.006:.075,Math.abs(ux)>.5?.075:.006,ZT-z-.02);}}
+  for(let y=-5.4;y<=5.41;y+=.6){if(Math.abs(y)<.01)continue;const ok=x=>{if(y>5.4-1e-6||y<-1.8-1e-6)return x>xFR(y<0?5:3);return true;};const xa=y>5.4-.01?xFR(3):(y<-1.8+.01?xFR(5):xFR(2));
+    s.box((xa+xFR(10))/2,y,ZT-.05,xFR(10)-xa-.02,.006,.075);}
+  addPart(g,s,{layer:'house',block:id,name:'갑판실 보강재',spec:'75×75×6 A, 간격 600',thk:6,paint:PAINT.lng,src:DWG.H,basis:'도면값',prio:1,edges:false});
+}
+function buildS01C(g){const id='S01C';const b=new Batch();boxWalls(b,xFR(60),xFR(66),-1.2,1.2,(x,y)=>deckZ(x,y),2.2);
+  addPart(g,b,{layer:'store',block:id,name:'갑판창고 (DECK STORE)',spec:'FR60 ~ FR66, CL±1,200, 높이 2,200, 6 mm + 75×75×6 A',thk:6,paint:PAINT.house,src:DWG.DS+', '+DWG.C,basis:'도면값',prio:5});
+  const m=new Batch();for(const s of [1,-1])for(const f of [61.5,64.5]){const x=xFR(f),z=deckZ(x,1.2)+.6;const P=[];for(let i=0;i<24;i++){const t=i/24*Math.PI*2;P.push([x+.25*Math.cos(t),z+.25*Math.sin(t)]);}
+    m.poly(P,[],q=>[q.x,s*1.205,q.y]);}
+  addPart(g,m,{layer:'store',block:id,name:'갑판창고 맨홀 Ø500',spec:'Ø500, P/S',thk:6,noMass:true,paint:'#30363b',src:DWG.DS,basis:'도면값',prio:1,edges:false});
+  const st=new Batch();for(let x=xFR(60)+.6;x<xFR(66)-.1;x+=.6)for(const s of [1,-1])st.box(x,s*1.15,deckZ(x,1.2)+1.1,.006,.075,2.18);
+  addPart(g,st,{layer:'store',block:id,name:'갑판창고 보강재',spec:'75×75×6 A, 간격 600',thk:6,paint:PAINT.lng,src:DWG.DS,basis:'도면값',prio:1,edges:false});
+}
+function buildAll(){
+  for(const B of BLOCKS){const g=new THREE.Group();g.userData.block=B.id;model.add(g);groups[B.id]=g;}
+  buildA01C(groups.A01C);buildF01C(groups.F01C);buildH01C(groups.H01C);buildS01C(groups.S01C);
+  for(const B of BLOCKS){if(B.z==='below'){buildShell(groups[B.id],B.id,B.x0,B.x1,'below');buildCargoBelow(groups[B.id],B.id,B.x0,B.x1);}
+    if(B.z==='above'){buildShell(groups[B.id],B.id,B.x0,B.x1,'above');buildDeck(groups[B.id],B.id,B.x0,B.x1);buildCargoAbove(groups[B.id],B.id,B.x0,B.x1);}}
+  // 기준선: FR 눈금, 기선, 흘수선
+  const tk=[];for(let f=0;f<=98;f++){const x=xFR(f),l=f%5===0?.5:.22;tk.push([[x,-9.3,0],[x,-9.3-l,0]]);}tk.push([[0,-9.3,0],[59,-9.3,0]]);
+  addLines(refG,tk,'lines','REF',new THREE.LineBasicMaterial({color:0x8d959c}));
+  for(let f=0;f<=95;f+=10)addLabel('FR'+f,'FR'+f,[xFR(f),-10.25,0],'lines','REF','fr');addLabel('FP','FP',[59,-10.25,0],'lines','REF','fr');addLabel('AP','AP',[0,-10.9,0],'lines','REF','fr');
+  const sm=[];for(const B of BLOCKS.filter(b=>b.z!=='house'&&b.z!=='above')){sm.push([[B.x0,-9.3,0],[B.x0,-8.6,0]]);}sm.push([[59,-9.3,0],[59,-8.6,0]]);
+  addLines(refG,sm,'lines','REF',seamMat);
+  for(const B of BLOCKS.filter(b=>b.z==='below'||b.z==='all'))addLabel(B.z==='below'?B.id.replace('B','B/U'):B.id,B.id,[(B.x0+B.x1)/2,-8.9,0],'lines','REF','ref');
+  const wl=[];const pts=[];for(let x=0;x<=59.0001;x+=.25)pts.push([x,hbAt(x,DLWL)+.02,DLWL]);const ps=pts.map(p=>[p[0],-p[1],p[2]]);
+  wl.push(...polySegs(pts),...polySegs(ps),[pts[0],ps[0]],[pts[pts.length-1],ps[ps.length-1]]);
+  addLines(refG,wl,'wl','REF',new THREE.LineBasicMaterial({color:0x6fc3dc}));
+  addLabel('D.L.W.L 4.000','DLWL',[-1.2,-7.4,DLWL],'wl','REF','ref');
+  const wp=new THREE.Mesh(new THREE.PlaneGeometry(80,30),new THREE.MeshBasicMaterial({color:0x2c6f86,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));
+  wp.position.set(29.5,0,DLWL);wp.userData={layer:'water',block:'REF'};refG.add(wp);lineObjs.push(wp);
+  // 구획 라벨
+  const T=[[5,14,30],[4,30,45],[3,45,60],[2,60,75],[1,75,88]];
+  for(const [n,f0,f1] of T){const x=(xFR(f0)+xFR(f1))/2;const blk=BLOCKS.find(b=>b.z==='above'&&x>=b.x0&&x<b.x1).id;const bb=blk.replace('U','B');
+    addLabel('NO.'+n+' C.O.T (P)','C'+n+'P',[x,3.6,3.2],'tank',blk,'tank');addLabel('NO.'+n+' C.O.T (S)','C'+n+'S',[x,-3.6,3.2],'tank',blk,'tank');
+    addLabel('NO.'+n+' VOID (P&S)','V'+n,[x,0,.55],'tank',bb,'tank');}
+  addLabel('PUMP ROOM','P/R',[7.2,0,3.0],'tank','A01C','tank');addLabel('COFF. (C)','COFF',[53.3,0,3.2],'tank','F01C','tank');
+  addLabel('CHAIN LOCKER (P/S)','C.L',[55,1.3,3.4],'wlc','F01C','tank');
+  addLabel('DECK HOUSE','D/H',[xFR(6),0,5.15+2.25+.35],'house','H01C','tank');addLabel('DECK STORE','D/S',[xFR(63),0,5.15+2.2+.35],'store','S01C','tank');
+  addLabel('WINDLASS CASING','W/C',[54.35,0,5.15+2.5+.35],'wlc','F01C','tank');
+  for(const B of BLOCKS){const z=B.z==='below'?.6:(B.z==='above'?4.0:(B.z==='house'?(B.id==='H01C'?6.6:6.5):3.6));const y=B.z==='below'?-5:(B.z==='above'?-5:(B.z==='house'?-2:-5));
+    addLabel(B.id,B.id,[(B.x0+B.x1)/2,y,z],'blk',B.id,'blk');}
+}
+
+/* ================= 상태와 UI ================= */
+const LAYERS=[['shell','외판',1],['deck','상갑판',1],['bulwark','불워크·스테이',1],['ib','내저판',1],['dbs','이중저 늑판·거더·킬슨',1],['longs','종늑골',1],
+ ['lbhd','종격벽·호퍼·스트링거',1],['cbhd','중심선 파형 종격벽',1],['tbhd','횡격벽',1],['frames','늑골·웨브·갑판 횡보',1],['dgird','갑판 거더',1],
+ ['house','갑판실 H01C',1],['store','갑판창고 S01C',1],['wlc','윈드라스 케이싱·체인로커',1],['appx','빌지킬·스케그',1]];
+const LV={};for(const [k,,v] of LAYERS)LV[k]=!!v;Object.assign(LV,{lines:true,wl:true,water:false,tank:true,blk:false,labels:true,cog:false,lug:true,fab:true});
+let ER={on:false,step:0,from:0,st:0,dur:900,play:null};let FB={on:false,step:0,from:0,st:0,dur:1600,play:null};
+const BV={};for(const B of BLOCKS)BV[B.id]=true;BV.REF=true;
+let explode=0,shellOpacity=.2,deckOpacity=.2;
+function refreshVis(){
+  for(const m of parts)m.visible=LV[m.userData.layer]&&BV[m.userData.block];
+  for(const e of edgeObjs)e.visible=LV[e.userData.layer]&&BV[e.userData.block]&&!(e.userData.layer==='shell'&&shellOpacity<.35);
+  for(const l of lineObjs)l.visible=LV[l.userData.layer]&&BV[l.userData.block];
+  for(const B of BLOCKS){const g=groups[B.id];const i=EXI[B.id];const up=B.z==='above'?3.5:(B.z==='house'?7:0);g.position.set(explode*i*3.2,0,explode*up);}
+  if(FB.on&&FB.step)fbVis();
+  if(ER.on&&ER.step){erApply(ER.st?0:1);const cur=ER_STEPS[ER.step-1].ids;for(const l of lineObjs)if(l.userData.layer==='lug')l.visible=l.visible&&cur.includes(l.userData.block);}
+  LV.blk=colorMode==='blk'||explode>0.01;
+  shellMat.opacity=shellOpacity;shellMat.depthWrite=shellOpacity>.98;shellMat.needsUpdate=true;deckMat.opacity=deckOpacity;deckMat.depthWrite=deckOpacity>.98;deckMat.needsUpdate=true;}
+function setColorMode(m){colorMode=m;for(const p of parts){const a=p.geometry.attributes.color;a.array.set(p.geometry.userData.cols[m]);a.needsUpdate=true;}refreshVis();drawLegend();}
+function legendItems(){
+  if(colorMode==='thk')return Object.entries(THK).map(([t,h])=>[h,t+' mm']);
+  if(colorMode==='blk')return BLOCKS.map(b=>[BLK[b.id],b.id]);
+  return [[PAINT.af,'방오도장(흘수선 아래)'],[PAINT.top,'외판 상부'],[PAINT.deck,'상갑판'],[PAINT.bhd,'격벽'],[PAINT.inner,'내부 구조'],[PAINT.lng,'형강'],[PAINT.house,'갑판 구조물']];}
+function drawLegend(){const el=document.getElementById('legend');el.textContent='';for(const [h,t] of legendItems()){const s=document.createElement('span');const w=document.createElement('i');w.className='sw';w.style.background=h;s.appendChild(w);s.appendChild(document.createTextNode(t));el.appendChild(s);}}
+
+/* ---- 카메라 ---- */
+let anim=null;
+function resize(){const w=viewer.clientWidth,h=viewer.clientHeight;renderer.setSize(w,h,false);pcam.aspect=w/h;pcam.updateProjectionMatrix();
+  const a=w/h;ocam.left=-H0*a;ocam.right=H0*a;ocam.top=H0;ocam.bottom=-H0;ocam.updateProjectionMatrix();}
+function viewDist(){return camera===pcam?camera.position.distanceTo(controls.target):H0/(ocam.zoom*Math.tan(FOV*Math.PI/360));}
+function setProj(ortho){const d=viewDist();const dir=camera.position.clone().sub(controls.target).normalize();
+  if(ortho&&camera===pcam){ocam.position.copy(controls.target).addScaledVector(dir,120);ocam.zoom=H0/(d*Math.tan(FOV*Math.PI/360));ocam.updateProjectionMatrix();camera=ocam;}
+  else if(!ortho&&camera===ocam){pcam.position.copy(controls.target).addScaledVector(dir,d);camera=pcam;}
+  controls.object=camera;controls.update();}
+function flyTo(dir,dist,tgt,ortho){if(ortho!==undefined)setProj(ortho);dir=dir.clone().normalize();
+  const t0=controls.target.clone(),p0=camera.position.clone(),z0=ocam.zoom;
+  const t1=tgt.clone(),p1=camera===pcam?t1.clone().addScaledVector(dir,dist):t1.clone().addScaledVector(dir,120),z1=H0/(dist*Math.tan(FOV*Math.PI/360));
+  anim={t0,p0,z0,t1,p1,z1,st:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:480};}
+const C0=new THREE.Vector3(29.5,0,2.6);
+const VIEWS={
+  iso1:{n:'등각 (선미 좌현 위)',d:[-1,1.05,.75],dist:78,o:false},
+  iso2:{n:'등각 (선수 우현 위)',d:[1,-1.05,.75],dist:78,o:false},
+  side:{n:'측면 (우현에서)',d:[0,-1,0.0001],dist:42,o:true},
+  sidep:{n:'측면 (좌현에서)',d:[0,1,0.0001],dist:42,o:true},
+  plan:{n:'평면 (위에서)',d:[0,-0.0001,1],dist:40,o:true},
+  bow:{n:'정면 (선수에서)',d:[1,0,0.0001],dist:15,o:true},
+  stern:{n:'후면 (선미에서)',d:[-1,0,0.0001],dist:15,o:true},
+  under:{n:'선저 (아래에서)',d:[0,0.0001,-1],dist:40,o:true}};
+function fitD(w,h){const a=viewer.clientWidth/Math.max(1,viewer.clientHeight);return Math.max(h,w/a)/(2*Math.tan(FOV*Math.PI/360))*1.08;}
+const SPAN={iso1:[66,40],iso2:[66,40],side:[64,10],sidep:[64,10],plan:[64,20],under:[64,20],bow:[19,9.5],stern:[19,9.5]};
+function clipCenter(){const c=new THREE.Vector3((Math.max(CLIP.x0,0)+Math.min(CLIP.x1,59))/2,(Math.max(CLIP.y0,-8)+Math.min(CLIP.y1,8))/2,(Math.max(CLIP.z0,0)+Math.min(CLIP.z1,5.2))/2);
+  const ext=[Math.min(CLIP.x1,59)-Math.max(CLIP.x0,0),Math.min(CLIP.y1,8)-Math.max(CLIP.y0,-8),Math.min(CLIP.z1,7.5)-Math.max(CLIP.z0,0)];return {c,ext};}
+function goView(k){const v=VIEWS[k];const {c,ext}=clipCenter();let [w,h]=SPAN[k];
+  if(k.startsWith('iso')){const s=Math.max(ext[0],ext[1]*1.2,8);w=s*1.12;h=s*.68;}
+  else if(k==='side'||k==='sidep'){w=Math.max(ext[0],6)+5;}else if(k==='plan'||k==='under'){w=Math.max(ext[0],6)+5;h=Math.max(ext[1],4)+4;}
+  flyTo(new THREE.Vector3(...v.d),fitD(w,h),c.lengthSq()?c:C0,v.o);}
+
+/* ---- 레이캐스트 ---- */
+const ray=new THREE.Raycaster();ray.params.Line.threshold=.04;
+function pick(cx,cy){const r=canvas.getBoundingClientRect();const v=new THREE.Vector2((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(v,camera);
+  const cand=parts.filter(m=>m.visible&&!(m.userData.layer==='shell'&&shellOpacity<.35)&&!(m.userData.layer==='deck'&&deckOpacity<.35));
+  const hs=ray.intersectObjects(cand,false).filter(h=>inClip(h.point));if(!hs.length)return null;
+  const d0=hs[0].distance;let best=hs[0];for(const h of hs){if(h.distance>d0+.15)break;if((h.object.userData.prio||5)<(best.object.userData.prio||5))best=h;}
+  const local=best.point.clone().sub(best.object.parent.position);return {hit:best,local,ndc:v};}
+function fmtPos(p){const y=p.y;return {X:p.x.toFixed(3),FR:frTxt(p.x),Y:Math.abs(y)<.0005?'0.000 (CL)':Math.abs(y).toFixed(3)+(y>0?' (P)':' (S)'),Z:p.z.toFixed(3)};}
+
+/* ---- 라벨 ---- */
+const tmpV=new THREE.Vector3();let visibleLabels=[];
+function updateLabels(){const w=viewer.clientWidth,h=viewer.clientHeight;const dist=viewDist();visibleLabels=[];
+  for(const L of labels){let show=LV.labels&&BV[L.block]!==false;
+    if(L.layer==='fab'||FB.on){if(L.layer!=='fab'||!FB.on){if(!L.el.hidden)L.el.hidden=true;continue;}show=L.vis!==false;}
+    if(L.layer==='blk')show=show&&LV.blk;else if(L.layer==='tank')show=show&&LV.tank&&(LV.shell?shellOpacity<.9||(LV.deck&&deckOpacity<.9)||camera.position.z<5.6||CLIP.z1<5||CLIP.x1-CLIP.x0<20||CLIP.y1<9:true);
+    else show=show&&LV[L.layer];
+    if(ER.on&&L.layer==='tank'&&ER.step<ER_STEPS.length)show=false;
+    if(L.layer==='lug'&&show){if(ER.on)show=ER_STEPS[ER.step-1].ids.includes(L.block);else if(dist>38&&BLOCKS.filter(b=>BV[b.id]).length>2)show=false;}
+    if(L.block==='REF'&&L.layer==='lines')show=show&&camera===ocam;
+    if(L.short.startsWith('V')&&L.layer==='tank'&&dist>70)show=false;
+    const g=L.block==='REF'?null:groups[L.block];tmpV.copy(L.pos);if(g)tmpV.add(g.position);
+    if(show&&!inClip(tmpV))show=false;
+    if(show){tmpV.project(camera);if(tmpV.z>1||tmpV.z<-1)show=false;}
+    if(!show){if(!L.el.hidden)L.el.hidden=true;continue;}
+    const sx=(tmpV.x+1)/2*w,sy=(1-tmpV.y)/2*h;if(sx<-60||sx>w+60||sy<-20||sy>h+20){L.el.hidden=true;continue;}
+    L.el.hidden=false;const txt=dist>95&&L.layer!=='blk'?L.short:L.text;if(L.el.textContent!==txt)L.el.textContent=txt;
+    L.el.style.left=sx+'px';L.el.style.top=sy+'px';visibleLabels.push({text:txt,x:sx,y:sy,cls:L.cls});}}
+
+/* ---- 방향표 ---- */
+const gz=document.getElementById('gizmo'),gctx=gz.getContext('2d');
+function drawGizmo(ctx,cx,cy,R,s){const m=camera.matrixWorldInverse;const ax=[[1,0,0,'X FWD','#e0625a'],[0,1,0,'Y PORT','#79b36a'],[0,0,1,'Z UP','#6aa6d8']];
+  const items=ax.map(a=>{const v=new THREE.Vector3(a[0],a[1],a[2]).transformDirection(m);return {v,a};}).sort((p,q)=>p.v.z-q.v.z);
+  ctx.save();ctx.lineCap='round';ctx.font=`600 ${10*s}px "IBM Plex Mono",monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='rgba(20,22,25,.55)';ctx.beginPath();ctx.arc(cx,cy,R*1.12,0,Math.PI*2);ctx.fill();
+  for(const {v,a} of items){const ex=cx+v.x*R*.62,ey=cy-v.y*R*.62;ctx.strokeStyle=a[4];ctx.lineWidth=2.2*s;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.fillStyle=a[4];ctx.fillText(a[3],cx+v.x*R*.9,cy-v.y*R*.9);
+    ctx.globalAlpha=.55;ctx.font=`500 ${8*s}px "IBM Plex Mono",monospace`;ctx.fillText(a[0]?'AFT':(a[1]?'STBD':''),cx-v.x*R*.78,cy+v.y*R*.78);ctx.globalAlpha=1;ctx.font=`600 ${10*s}px "IBM Plex Mono",monospace`;}
+  ctx.restore();}
+function renderGizmo(){gctx.clearRect(0,0,208,208);drawGizmo(gctx,104,104,92,2);}
+
+/* ---- 루프 ---- */
+function loop(now){requestAnimationFrame(loop);
+  if(anim){const k=Math.min(1,(now-anim.st)/anim.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;controls.target.lerpVectors(anim.t0,anim.t1,e);
+    camera.position.lerpVectors(anim.p0,anim.p1,e);if(camera===ocam){ocam.zoom=anim.z0+(anim.z1-anim.z0)*e;ocam.updateProjectionMatrix();}if(k>=1)anim=null;}
+  if(ER.on&&ER.st)erTick(now);if(FB.on&&FB.st)fbTick(now);controls.update();dl2.position.copy(camera.position);dl2.target.position.copy(controls.target);renderer.render(scene,camera);updateLabels();renderGizmo();}
+
+/* ---- 선택 정보 ---- */
+const selEl=document.getElementById('sel');const selMark=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),new THREE.MeshBasicMaterial({color:0xf2b705,depthTest:false}));selMark.renderOrder=10;selMark.visible=false;scene.add(selMark);
+let selPoint=null;
+function showSel(res){const u=res.hit.object.userData,p=fmtPos(res.local);selPoint=res.hit.point.clone();selMark.position.copy(selPoint);selMark.visible=true;
+  selEl.textContent='';const x=document.createElement('button');x.className='x';x.setAttribute('aria-label','닫기');x.textContent='×';x.onclick=()=>{selEl.hidden=true;selMark.visible=false;};selEl.appendChild(x);
+  const h=document.createElement('h4');h.textContent=u.name;selEl.appendChild(h);const t=document.createElement('table');
+  const th=u.thkFn?u.thkFn(res.local.x,res.local.y,res.local.z):u.thk;
+  const rows=[['규격',u.spec],['두께',th?th+' mm':'—'],['중량',u.w?(u.w).toFixed(2)+' t (이 블록 안 같은 부재 합계, 추정)':'—'],['재질','A급 연강 (235 N/mm²)'],['블록',u.block],['X',p.X+' m'],['FR',p.FR],['Y',p.Y],['Z',p.Z+' m'],['근거',u.src],['구분',u.basis]];
+  for(const [k,v] of rows){const tr=document.createElement('tr');const a=document.createElement('td');a.textContent=k;const b=document.createElement('td');b.textContent=v;if(/^[XYZ]$|FR/.test(k))b.className='mono';tr.append(a,b);t.appendChild(tr);}
+  selEl.appendChild(t);const z=document.createElement('button');z.textContent='이 항목 확대';z.onclick=()=>{const dir=camera.position.clone().sub(controls.target).normalize();flyTo(dir,7,selPoint);};selEl.appendChild(z);selEl.hidden=false;}
+
+/* ---- 포인터 ---- */
+let zoneMode=null,dragSt=null,lastHover=0,downAt=null;
+const cN=document.getElementById('cName'),cX=document.getElementById('cXYZ'),dragEl=document.getElementById('drag'),hintEl=document.getElementById('hint');
+canvas.addEventListener('pointermove',e=>{
+  if(zoneMode&&dragSt){const r=viewer.getBoundingClientRect();const x0=Math.min(dragSt[0],e.clientX)-r.left,y0=Math.min(dragSt[1],e.clientY)-r.top;
+    Object.assign(dragEl.style,{left:x0+'px',top:y0+'px',width:Math.abs(e.clientX-dragSt[0])+'px',height:Math.abs(e.clientY-dragSt[1])+'px'});return;}
+  const now=performance.now();if(now-lastHover<70)return;lastHover=now;const res=pick(e.clientX,e.clientY);
+  if(!res){cN.textContent='—';cX.textContent='X — · FR — · Y — · Z —';return;}
+  const p=fmtPos(res.local);cN.textContent=res.hit.object.userData.name+' · '+res.hit.object.userData.block;cX.textContent=`X ${p.X} · ${p.FR} · Y ${p.Y} · Z ${p.Z}`;});
+canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];if(zoneMode){dragSt=[e.clientX,e.clientY];controls.enabled=false;dragEl.hidden=false;
+  Object.assign(dragEl.style,{left:'0',top:'0',width:'0',height:'0'});canvas.setPointerCapture(e.pointerId);}});
+canvas.addEventListener('pointerup',e=>{
+  if(zoneMode&&dragSt){const r=viewer.getBoundingClientRect();const rect={x:Math.min(dragSt[0],e.clientX)-r.left,y:Math.min(dragSt[1],e.clientY)-r.top,w:Math.abs(e.clientX-dragSt[0]),h:Math.abs(e.clientY-dragSt[1])};
+    dragSt=null;dragEl.hidden=true;controls.enabled=true;const mode=zoneMode;endZone();if(rect.w>8&&rect.h>8){if(mode==='zoom')zoomRect(rect);else exportPDF(rect);}return;}
+  if(downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])<4){const res=pick(e.clientX,e.clientY);if(res)showSel(res);}downAt=null;});
+canvas.addEventListener('dblclick',e=>{const res=pick(e.clientX,e.clientY);if(!res)return;const dir=camera.position.clone().sub(controls.target).normalize();flyTo(dir,Math.max(3,viewDist()*.45),res.hit.point);});
+function planePoint(ndc){ray.setFromCamera(ndc,camera);const n=camera.position.clone().sub(controls.target).normalize();const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,controls.target);
+  const o=new THREE.Vector3();return ray.ray.intersectPlane(pl,o)?o:controls.target.clone();}
+function zoomRect(rect){const r=canvas.getBoundingClientRect();const cx=r.left+rect.x+rect.w/2,cy=r.top+rect.y+rect.h/2;const res=pick(cx,cy);
+  const ndc=new THREE.Vector2((rect.x+rect.w/2)/r.width*2-1,-(rect.y+rect.h/2)/r.height*2+1);const tgt=res?res.hit.point:planePoint(ndc);
+  const f=Math.max(rect.w/r.width,rect.h/r.height);const dir=camera.position.clone().sub(controls.target).normalize();
+  let d=viewDist()*f;if(camera===pcam&&res){d=Math.max(1.5,res.hit.distance*f);}flyTo(dir,d,tgt);}
+function startZone(mode){zoneMode=mode;hintEl.textContent=mode==='zoom'?'확대할 영역을 드래그한다 (Esc 취소)':'PDF로 낼 영역을 드래그한다 (Esc 취소)';hintEl.hidden=false;document.getElementById('bZone').classList.toggle('on',mode==='zoom');canvas.style.cursor='crosshair';}
+function endZone(){zoneMode=null;hintEl.hidden=true;document.getElementById('bZone').classList.remove('on');canvas.style.cursor='';}
+
+/* ---- 팝오버 ---- */
+const pop=document.getElementById('pop');let popKey=null;
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs||{})){if(k==='on')for(const [ev,f] of Object.entries(v))e.addEventListener(ev,f);else if(k in e)e[k]=v;else e.setAttribute(k,v);}for(const k of kids)e.append(k);return e;}
+function chk(id,label,get,set){const i=el('input',{type:'checkbox',id,checked:get(),on:{change:()=>{set(i.checked);refreshVis();}}});return el('div',{className:'row'},i,el('label',{htmlFor:id},label));}
+function slider(id,label,min,max,step,get,set,fmt){const v=el('span',{className:'val'},fmt(get()));const i=el('input',{type:'range',id,min,max,step,value:get(),on:{input:()=>{set(+i.value);v.textContent=fmt(+i.value);}}});
+  return el('div',{},el('div',{className:'row'},el('label',{htmlFor:id},label)),el('div',{className:'row'},i,v));}
+const POPS={
+ view:()=>[el('h3',{},'시점'),el('div',{className:'grid2'},...Object.entries(VIEWS).map(([k,v])=>el('button',{on:{click:()=>goView(k)}},v.n))),
+   el('h4',{},'투영'),el('div',{className:'grid2'},el('button',{className:camera===pcam?'on':'',on:{click:()=>{setProj(false);openPop('view',true);}}},'원근'),el('button',{className:camera===ocam?'on':'',on:{click:()=>{setProj(true);openPop('view',true);}}},'직교')),
+   el('p',{},'측면·평면·정면 시점은 직교 투영으로 바뀐다. 더블클릭하면 그 지점으로 다가가고, 영역확대로 사각형 범위를 채워 볼 수 있다.')],
+ layer:()=>[el('h3',{},'표시'),slider('sOp','외판 투명도',.05,1,.05,()=>shellOpacity,v=>{shellOpacity=v;refreshVis();},v=>Math.round(v*100)+' %'),slider('dOp','상갑판 투명도',.05,1,.05,()=>deckOpacity,v=>{deckOpacity=v;refreshVis();},v=>Math.round(v*100)+' %'),el('div',{className:'grid2'},el('button',{on:{click:()=>{shellOpacity=deckOpacity=.2;refreshVis();openPop('layer',true);}}},'외판·갑판 투명'),el('button',{on:{click:()=>{shellOpacity=deckOpacity=1;refreshVis();openPop('layer',true);}}},'외판·갑판 불투명')),
+   chk('lvLab','라벨',()=>LV.labels,v=>LV.labels=v),chk('lvLug','리프팅 아이 (계획안)',()=>LV.lug,v=>LV.lug=v),chk('lvTank','구획 이름',()=>LV.tank,v=>LV.tank=v),chk('lvLn','FR 눈금·블록 경계',()=>LV.lines,v=>LV.lines=v),
+   chk('lvWl','흘수선 D.L.W.L 4.000',()=>LV.wl,v=>LV.wl=v),chk('lvWa','흘수면',()=>LV.water,v=>LV.water=v),
+   el('p',{},'외판과 상갑판의 투명도를 35 % 아래로 내리면 그 판은 선택되지 않고 안쪽 부재가 선택된다.')],
+ struct:()=>[el('h3',{},'구조 부재'),...LAYERS.map(([k,n])=>chk('ly_'+k,n,()=>LV[k],v=>LV[k]=v)),
+   el('h4',{},'빠른 선택'),el('div',{className:'grid2'},
+     el('button',{on:{click:()=>{for(const [k] of LAYERS)LV[k]=true;refreshVis();openPop('struct',true);}}},'전부 보기'),
+     el('button',{on:{click:()=>{LV.shell=false;LV.deck=false;LV.bulwark=false;refreshVis();openPop('struct',true);}}},'외판·갑판 숨김'),
+     el('button',{on:{click:()=>{for(const [k] of LAYERS)LV[k]=['ib','dbs','longs','appx'].includes(k);refreshVis();openPop('struct',true);}}},'이중저만'),
+     el('button',{on:{click:()=>{for(const [k] of LAYERS)LV[k]=['tbhd','cbhd','lbhd'].includes(k);refreshVis();openPop('struct',true);}}},'격벽만'))],
+ color:()=>[el('h3',{},'색상'),el('div',{className:'grid2'},...[['paint','도장'],['thk','두께'],['blk','블록']].map(([k,n])=>el('button',{className:colorMode===k?'on':'',on:{click:()=>{setColorMode(k);openPop('color',true);}}},n))),
+   el('h4',{},'범례'),...legendItems().map(([h,t])=>el('div',{className:'row'},el('i',{className:'sw',style:'background:'+h}),t)),
+   el('p',{},colorMode==='thk'?'두께는 H-201 MIDSHIP SECTION과 H-203 SHELL EXPANSION의 표기값이다. 외판은 선저 10, 킬판 12, 선측 9 mm이며 선수 선저는 12 mm이다.':(colorMode==='blk'?'블록 경계는 H-220 BLOCK DIVISION의 FR14+100, FR34+100, FR52+100, FR70+100, FR88-100이다.':'도장색은 구분을 위한 표시이며 도면 지정 색이 아니다.'))],
+ clip:()=>{const ax=[['x0','X 최소',-2,61],['x1','X 최대',-2,61],['y0','Y 최소(S)',-9,9],['y1','Y 최대(P)',-9,9],['z0','Z 최소',-.5,8],['z1','Z 최대',-.5,8]];
+   const pres=[['전체',{}],['웨브 단면 FR51',{x0:xFR(50.6),x1:xFR(51.4)},'bow'],['일반 늑골 FR50',{x0:xFR(49.6),x1:xFR(50.4)},'bow'],['횡격벽 FR45',{x0:xFR(44.5),x1:xFR(45.8)},'bow'],
+     ['중심선 절단',{y1:.05},'sidep'],['갑판 아래',{z1:4.95},'iso1'],['이중저',{z1:1.3},'iso1'],['선미부',{x1:9}],['선수부',{x0:50}]];
+   return [el('h3',{},'단면 상자'),el('div',{className:'grid2'},...pres.map(([n,o,v])=>el('button',{on:{click:()=>{Object.assign(CLIP,CD,o);applyClip();if(v)goView(v);openPop('clip',true);}}},n))),
+     ...ax.map(([k,n,a,b])=>slider('c_'+k,n,a,b,.1,()=>Math.max(a,Math.min(b,CLIP[k])),v=>{const lim=v<=a+1e-6||v>=b-1e-6;CLIP[k]=lim?CD[k]:v;applyClip();},v=>(k[0]==='x'?frTxt(Math.max(0,Math.min(59,v)))+' ':'')+v.toFixed(1)))];},
+ block:()=>[el('h3',{},'블록'),slider('sEx','블록 분리',0,1,.02,()=>explode,v=>{explode=v;refreshVis();},v=>Math.round(v*100)+' %'),
+   ...BLOCKS.map(b=>{const i=el('input',{type:'checkbox',id:'bv_'+b.id,checked:BV[b.id],on:{change:()=>{BV[b.id]=i.checked;refreshVis();}}});
+     return el('div',{className:'row'},i,el('i',{className:'sw',style:'background:'+BLK[b.id]}),el('label',{htmlFor:'bv_'+b.id},b.id+'  '+b.fr));}),
+   el('div',{className:'grid2'},el('button',{on:{click:()=>{for(const b of BLOCKS)BV[b.id]=true;refreshVis();openPop('block',true);}}},'전부 보기'),
+     el('button',{on:{click:()=>{setColorMode('blk');explode=.6;refreshVis();goView('iso1');openPop('block',true);}}},'분리 보기')),
+   el('p',{},'M01C = U01C + U02C + B01C + B02C, M02C = U03C + U04C + B03C + B04C, M10C = M01C + M02C이다. 블록 표의 행을 누르면 그 블록만 보인다.')],
+ erect:()=>{const S=ER_STEPS[ER.step-1];return [el('h3',{},'블록 탑재 순서'),
+   el('p',{},ER.on?`${ER.step} / ${ER_STEPS.length}단계: ${S.t}`:'H-220 ERECTION PLAN에 따라 그룹 조립부터 선수 결합까지 9단계로 보여준다.'),
+   slider('sEr','단계',1,ER_STEPS.length,1,()=>ER.step||1,v=>erGo(Math.round(v)),v=>Math.round(v)+'단계'),
+   el('div',{className:'grid2'},el('button',{on:{click:()=>{erGo(Math.max(1,(ER.step||1)-1));}}},'이전 단계'),el('button',{on:{click:()=>{erGo(Math.min(ER_STEPS.length,(ER.step||0)+1));}}},'다음 단계')),
+   el('div',{className:'grid2',style:'margin-top:5px'},el('button',{className:ER.play?'on':'',on:{click:()=>{ER.play?erStop():erPlay();openPop('erect',true);}}},ER.play?'재생 멈춤':'처음부터 재생'),el('button',{on:{click:()=>{erExit();openPop('erect',true);}}},'탑재 보기 끄기')),
+   el('button',{style:'margin-top:5px;width:100%',on:{click:()=>{closePop();document.getElementById('tEr').scrollIntoView({behavior:'smooth'});}}},'탑재 순서 표'),
+   el('p',{},'이번 단계에 들어오는 블록은 위나 옆에서 내려와 자리를 잡는다. 중량은 순 강재에 할증 7 %를 더한 인양 중량이다.')];},
+ mass:()=>{const c=cgOf(MASS.tot);const cot=TANK.filter(t=>t.kind==='cot').reduce((a,t)=>a+t.V,0);
+   return [el('h3',{},'중량·용적 (추정)'),el('p',{},`선체 강재 ${f1(MASS.tot.w)} t, 무게중심 LCG ${f3(c[0])} m (${frTxt(c[0])}), TCG ${tcgT(c[1])}, VCG ${f3(c[2])} m이다.`),
+   el('p',{},`화물탱크 10개 용적 합계는 ${f1(cot)} m³이고 98 %로 ${f1(cot*.98)} m³이다.`),el('p',{},`D.L.W.L 4.000 배수량은 해수 기준 ${f1(DISP.V*1.025)} t이다.`),
+   chk('lvCog','무게중심 표시 (블록별 G, 전체 G)',()=>LV.cog,v=>LV.cog=v),
+   el('div',{className:'grid2',style:'margin-top:6px'},el('button',{on:{click:()=>{LV.cog=true;setColorMode('blk');explode=.6;refreshVis();goView('iso1');openPop('mass',true);}}},'블록 G 분리 보기'),
+     el('button',{on:{click:()=>{closePop();document.getElementById('tW').scrollIntoView({behavior:'smooth'});}}},'중량·용적 표')),
+   el('p',{},'중량은 모형 판 면적과 도면 두께로 계산한 순 강재 중량이며 용접·공차·의장 할증은 들어 있지 않다.')];},
+ pdf:()=>{const st=dlState==='ok'?'':(dlState==='wait'?'다운로드 기능을 확인하는 중이다.':'이 화면에서는 파일 저장을 쓸 수 없다.');
+   return [el('h3',{},'PDF 출력'),el('div',{className:'grid2'},...['A3','A4'].map(s=>el('button',{className:pdfSize===s?'on':'',on:{click:()=>{pdfSize=s;openPop('pdf',true);}}},s+' 가로'))),
+   chk('pdfW','흰 배경으로 출력',()=>pdfWhite,v=>pdfWhite=v),
+   el('div',{className:'grid2',style:'margin-top:8px'},el('button',{disabled:dlState!=='ok',on:{click:()=>{closePop();exportPDF(null);}}},'현재 화면'),el('button',{disabled:dlState!=='ok',on:{click:()=>{closePop();startZone('pdf');}}},'영역 지정')),
+   el('p',{},st||'표제란, 범례, 주시점, 단면 범위, 화면 안 항목 목록을 함께 넣는다. 직교 투영이면 축척과 스케일바를 적는다.')];},
+ info:()=>[el('h3',{},'정보'),el('p',{},'효동항업 3,000 DWT 오일·케미컬 바지선(YU-1014) 선체 구조 도면 11매를 바탕으로 만든 3D 모형이다. 선형은 LINES & OFF-SET 표를 보간했고, 화물구역 구조는 MIDSHIP SECTION 치수를 따랐다.'),
+   el('p',{},'LOA 59.000 · B 16.000 · D 5.000 · d 4.000 m, 늑골간격 600, 웨브 간격 1,800 이하, 선급 K.S.T이다.'),
+   el('p',{},'조작: 왼쪽 드래그 회전, 오른쪽 드래그 이동, 휠 확대, 더블클릭 지점 확대, 클릭 부재 정보, Esc 메뉴 닫기이다.'),
+   el('button',{on:{click:()=>{closePop();document.getElementById('list').scrollIntoView({behavior:'smooth'});}}},'도면 근거와 가정 사항 보기')]};
+function openPop(k,keep){if(popKey===k&&!keep){closePop();return;}popKey=k;if(ER.on)erStop();pop.textContent='';pop.append(...POPS[k]());pop.hidden=false;
+  for(const b of document.querySelectorAll('#menu button[data-p]:not([data-p=erect]):not([data-p=fab])'))b.classList.toggle('on',b.dataset.p===k);}
+function closePop(){pop.hidden=true;popKey=null;for(const b of document.querySelectorAll('#menu button[data-p]:not([data-p=erect]):not([data-p=fab])'))b.classList.remove('on');}
+document.getElementById('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.p==='erect'){closePop();ER.on?erExit():erGo(1);}else if(b.dataset.p==='fab'){closePop();FB.on?fbExit():fbGo(1);}else if(b.dataset.p)openPop(b.dataset.p);else if(b.dataset.a==='zone'){closePop();zoneMode?endZone():startZone('zoom');}else if(b.dataset.a==='list'){closePop();document.getElementById('list').scrollIntoView({behavior:'smooth'});}});
+canvas.addEventListener('pointerdown',()=>{if(popKey)closePop();},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();endZone();dragSt=null;dragEl.hidden=true;controls.enabled=true;}});
+
+/* ================= PDF ================= */
+let dlState='wait',downloads=null,pdfSize='A3',pdfWhite=true;
+downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};dlState='ok';
+function kst(){const d=new Date(Date.now()+9*3600e3),p=n=>String(n).padStart(2,'0');return {s:p(d.getUTCMonth()+1)+p(d.getUTCDate())+p(d.getUTCHours())+p(d.getUTCMinutes()),
+  d:d.getUTCFullYear()+'.'+p(d.getUTCMonth()+1)+'.'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())};}
+function niceN(n){const c=[10,20,25,50,75,100,125,150,200,250,300,400,500,600,750,1000,1250,1500,2000,2500,3000,5000];return c.find(v=>v>=n*.97)||Math.round(n);}
+async function exportPDF(rect){
+  if(!downloads){openPop('pdf',true);return;}
+  const busy=document.getElementById('busy');busy.textContent='PDF를 만드는 중이다';busy.hidden=false;await new Promise(r=>setTimeout(r,30));
+  const W=viewer.clientWidth,H=viewer.clientHeight;const r=rect||{x:0,y:0,w:W,h:H};
+  const sc=Math.min(4,Math.max(2,2600/r.w),7000/W,7000/H);const pr=renderer.getPixelRatio();
+  const labelsNow=visibleLabels.filter(l=>l.x>=r.x&&l.x<=r.x+r.w&&l.y>=r.y&&l.y<=r.y+r.h);const fs=sc*Math.max(.45,r.w/W);
+  const vd=viewDist(),tg=controls.target.clone(),ortho=camera===ocam,oz=ocam.zoom;
+  try{
+    renderer.setPixelRatio(1);renderer.setSize(W*sc,H*sc,false);if(pdfWhite)renderer.setClearColor(0xffffff,1);else renderer.setClearColor(0x22262a,1);
+    selMark.visible=false;renderer.render(scene,camera);
+    const img=document.createElement('canvas');img.width=Math.round(r.w*sc);img.height=Math.round(r.h*sc);const ic=img.getContext('2d');
+    ic.drawImage(renderer.domElement,r.x*sc,r.y*sc,r.w*sc,r.h*sc,0,0,img.width,img.height);
+    ic.font=`500 ${10.5*fs}px "IBM Plex Mono",monospace`;ic.textAlign='center';ic.textBaseline='middle';
+    for(const l of labelsNow){const x=(l.x-r.x)*sc,y=(l.y-r.y)*sc;if(l.cls==='blk'){const w=ic.measureText(l.text).width+8*fs;ic.fillStyle='#f2b705';ic.fillRect(x-w/2,y-7*fs,w,14*fs);ic.fillStyle='#1b1e21';}
+      else{ic.lineWidth=3*fs;ic.strokeStyle=pdfWhite?'#ffffff':'#000000';ic.strokeText(l.text,x,y);ic.fillStyle=pdfWhite?'#1d2226':'#e9ecee';}ic.fillText(l.text,x,y);}
+    drawGizmo(ic,58*fs,img.height-58*fs,48*fs,fs);
+    // 도면 용지 10 px/mm
+    const PW=pdfSize==='A3'?420:297,PH=pdfSize==='A3'?297:210,K=10;const sh=document.createElement('canvas');sh.width=PW*K;sh.height=PH*K;const c=sh.getContext('2d');
+    c.fillStyle='#fff';c.fillRect(0,0,sh.width,sh.height);c.strokeStyle='#111';c.lineWidth=6;c.strokeRect(10*K,10*K,(PW-20)*K,(PH-20)*K);c.lineWidth=2;c.strokeRect(12*K,12*K,(PW-24)*K,(PH-24)*K);
+    const RC=pdfSize==='A3'?118:92;const ix=16*K,iy=24*K,iw=(PW-24-RC-8)*K,ih=(PH-24-14)*K;
+    c.fillStyle='#111';c.font=`600 ${5*K}px "IBM Plex Sans KR",sans-serif`;c.textBaseline='alphabetic';c.textAlign='left';
+    c.fillText('HULL STRUCTURE 3D · '+(rect?'지정 영역':'현재 화면'),ix,20*K);
+    const s=Math.min(iw/img.width,ih/img.height);const dw=img.width*s,dh=img.height*s,dx=ix,dy=iy;
+    c.drawImage(img,dx,dy,dw,dh);c.lineWidth=2;c.strokeStyle='#555';c.strokeRect(dx,dy,dw,dh);
+    let scaleTxt='원근 투영 (축척 없음)';
+    if(ortho){const mPerCss=2*H0/oz/H;const mmPaper=(dw/K)/r.w;const N=mPerCss*1000/mmPaper;const n=niceN(N);scaleTxt='직교 투영 · 축척 1:'+n+' (약)';
+      const target=40;let Lm=[0.5,1,2,5,10,20].find(v=>v*1000/N>=target*.6)||10;const Lmm=Lm*1000/N;const bx=dx+8*K,by=dy+dh-8*K;
+      c.fillStyle='#111';for(let i=0;i<4;i++){c.fillStyle=i%2?'#fff':'#111';c.fillRect(bx+i*Lmm*K/4,by,Lmm*K/4,1.6*K);}c.strokeStyle='#111';c.lineWidth=2;c.strokeRect(bx,by,Lmm*K,1.6*K);
+      c.fillStyle='#111';c.font=`500 ${2.6*K}px "IBM Plex Mono",monospace`;c.fillText('0',bx-1*K,by-1*K);c.fillText(Lm+' m',bx+Lmm*K-2*K,by-1*K);}
+    // 오른쪽 열
+    const rx=(PW-12-RC)*K,rw=RC*K;let y=16*K;c.strokeStyle='#111';c.lineWidth=2;c.beginPath();c.moveTo(rx,12*K);c.lineTo(rx,(PH-12)*K);c.stroke();
+    const px=rx+4*K;const head=t=>{c.fillStyle='#111';c.font=`600 ${3.2*K}px "IBM Plex Sans KR",sans-serif`;y+=5*K;c.fillText(t,px,y);y+=1.5*K;c.lineWidth=1;c.beginPath();c.moveTo(px,y);c.lineTo(rx+rw-4*K,y);c.stroke();y+=1*K;};
+    const line=(t,sw)=>{c.font=`400 ${2.7*K}px "IBM Plex Sans KR",sans-serif`;y+=3.9*K;if(sw){c.fillStyle=sw;c.fillRect(px,y-2.7*K,3*K,3*K);c.strokeStyle='#333';c.strokeRect(px,y-2.7*K,3*K,3*K);c.fillStyle='#222';c.fillText(t,px+5*K,y);}else{c.fillStyle='#222';c.fillText(t,px,y);}};
+    head('범례 · '+({paint:'도장',thk:'판 두께',blk:'블록'})[colorMode]);const li=legendItems();
+    if(li.length>8){const half=Math.ceil(li.length/2);const y0=y;for(let i=0;i<half;i++)line(li[i][1],li[i][0]);const y1=y;y=y0;const ox=px;
+      for(let i=half;i<li.length;i++){c.font=`400 ${2.7*K}px "IBM Plex Sans KR",sans-serif`;y+=3.9*K;c.fillStyle=li[i][0];c.fillRect(ox+rw/2,y-2.7*K,3*K,3*K);c.fillStyle='#222';c.fillText(li[i][1],ox+rw/2+5*K,y);}y=Math.max(y,y1);}
+    else for(const [h,t] of li)line(t,h);
+    head('화면 조건');const tp=fmtPos(tg);line('주시점 X '+tp.X+' · '+tp.FR);line('Y '+tp.Y+' · Z '+tp.Z);line(scaleTxt);
+    const on=clipOn();
+    line(on?`단면 X ${CLIP.x0.toFixed(1)}~${CLIP.x1.toFixed(1)}  Y ${CLIP.y0.toFixed(1)}~${CLIP.y1.toFixed(1)}  Z ${CLIP.z0.toFixed(1)}~${CLIP.z1.toFixed(1)}`:'단면 없음 (전체)');
+    line('외판 투명도 '+Math.round(shellOpacity*100)+' %, 상갑판 '+Math.round(deckOpacity*100)+' %'+(explode>.01?' · 블록 분리 '+Math.round(explode*100)+' %':''));
+    head('화면 안 항목');const names=[...new Set(labelsNow.filter(l=>l.cls!=='fr'&&l.cls!=='ref').map(l=>l.text))];const maxN=Math.max(0,Math.floor(((PH-62)*K-y)/(3.9*K)));
+    for(const n of names.slice(0,maxN))line(n);if(names.length>maxN)line('외 '+(names.length-maxN)+'건');if(!names.length)line('라벨 없음');
+    // 표제란
+    const tbH=44*K,ty=(PH-12)*K-tbH;c.fillStyle='#fff';c.fillRect(rx+1,ty,rw-1,tbH);c.lineWidth=2;c.strokeStyle='#111';c.strokeRect(rx,ty,rw,tbH);
+    const tr=[['TITLE','HULL STRUCTURE 3D MODEL'],['SHIP','DWT 3,000 TON CLASS OIL/CHEMICAL BARGE (YU-1014)'],['REF.','H-201, H-202, H-203, H-220, B-103 외'],['DRAWN','PETER PARK'],['DATE',kst().d+' KST']];
+    tr.forEach(([k,v],i)=>{const yy=ty+i*tbH/5;c.lineWidth=1;c.beginPath();c.moveTo(rx,yy);c.lineTo(rx+rw,yy);c.stroke();c.beginPath();c.moveTo(rx+20*K,yy);c.lineTo(rx+20*K,yy+tbH/5);c.stroke();
+      c.fillStyle='#555';c.font=`500 ${2.5*K}px "IBM Plex Mono",monospace`;c.fillText(k,rx+2.5*K,yy+5.6*K);c.fillStyle='#111';c.font=`${i===0?600:400} ${(i===1?2.5:3)*K}px "IBM Plex Sans KR",sans-serif`;c.fillText(v,rx+22.5*K,yy+5.8*K);});
+    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:pdfSize.toLowerCase()});
+    doc.addImage(sh.toDataURL('image/jpeg',.92),'JPEG',0,0,PW,PH);
+    doc.setProperties({title:'YU-1014 HULL STRUCTURE 3D',subject:'DWT 3,000 TON CLASS OIL/CHEMICAL BARGE',author:'PETER PARK',creator:'PETER PARK',keywords:'YU-1014, hull, block division'});
+    const blob=doc.output('blob');const fn=`HULL_3D_YU-1014_${rect?'ZONE':'VIEW'}_${kst().s}.pdf`;
+    renderer.setPixelRatio(pr);resize();renderer.setClearColor(0x000000,0);
+    busy.textContent='저장 확인을 기다린다';
+    await downloads.save({filename:fn,data:blob});busy.textContent='저장했다: '+fn;setTimeout(()=>busy.hidden=true,1600);
+  }catch(err){const code=err&&err.code;busy.textContent=code==='declined'?'저장을 취소했다':(code==='rate_limited'?'다른 저장 확인 창이 열려 있다. 잠시 뒤 다시 누른다':'PDF를 저장하지 못했다 ('+(code||err.message||'오류')+')');setTimeout(()=>busy.hidden=true,2600);}
+  finally{renderer.setPixelRatio(pr);resize();renderer.setClearColor(0x000000,0);if(selPoint)selMark.visible=!selEl.hidden;}}
+
+/* ================= 표 ================= */
+function fillTable(id,head,rows,onRow){const t=document.getElementById(id);t.textContent='';const tr=el('tr',{});for(const h of head)tr.appendChild(el('th',{},h));t.appendChild(el('thead',{},tr));
+  const tb=el('tbody',{});rows.forEach((r,i)=>{const row=el('tr',{className:onRow?'ck':''});r.forEach((c,j)=>{const td=el('td',{},String(c));if(typeof c==='number'||/^[\d.,~+\- A-Z]+$/.test(String(c))&&j>0)td.className='n';row.appendChild(td);});
+    if(onRow){row.tabIndex=0;row.addEventListener('click',()=>onRow(i));row.addEventListener('keydown',e=>{if(e.key==='Enter')onRow(i);});}tb.appendChild(row);});t.appendChild(tb);}
+function lookAtBox(x0,x1,y0,y1,z0,z1){const c=new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);const s=Math.max(x1-x0,(y1-y0)*.9,z1-z0);
+  viewer.scrollIntoView({behavior:'smooth'});flyTo(new THREE.Vector3(-1,1.05,.75),Math.max(8,s*1.5),c,false);}
+function buildTables(){
+  fillTable('tPart',['항목','값','근거'],[['전장 L.O.A','59.000 m','B-103'],['수선간장 L.B.P','59.000 m','B-103'],['형폭 B','16.000 m','B-103'],['형심 D','5.000 m','B-103'],
+    ['계획흘수 (D.L.W.L)','4.000 m','B-103'],['구조흘수 (SCANTLING)','4.100 m','H-202'],['캠버 (직선형)','0.150 m','B-103'],['빌지 반경','0.500 m','B-103'],
+    ['늑골간격','AP~FR88 0.600 / FR88~FR90 0.500 / FR90~FE 0.600 m','B-103'],['웨브 간격','최대 1.800 m','H-201'],['내저판 높이','BL+1.150 m','H-201'],['이중선측 폭','0.900 m (종격벽 CL±7.100)','H-201'],
+    ['선번 · 선급','YU-1014 · K.S.T','표제란']]);
+  fillTable('tBlk',['블록','범위','X (m)','길이 (m)','구성','탑재 그룹'],BLOCKS.map(b=>[b.id,b.fr,b.x0.toFixed(3)+' ~ '+b.x1.toFixed(3),(b.x1-b.x0).toFixed(3),b.desc,b.grp]),i=>{
+    const b=BLOCKS[i];for(const k of BLOCKS)BV[k.id]=k.id===b.id;setColorMode('blk');explode=0;refreshVis();
+    const z0=b.z==='above'?ZIB:(b.z==='house'?5:0),z1=b.z==='below'?ZIB:(b.z==='house'?7.5:5.2);lookAtBox(b.x0,b.x1,-8,8,z0,z1);});
+  const CMP=[['NO.5 C.O.T (P/S)',14,30,'화물유 탱크, CL 파형격벽으로 P/S 구분'],['NO.4 C.O.T (P/S)',30,45,''],['NO.3 C.O.T (P/S)',45,60,''],['NO.2 C.O.T (P/S)',60,75,''],['NO.1 C.O.T (P/S)',75,88,''],
+    ['NO.1~5 VOID (P&S)',14,88,'이중선측(폭 900)과 이중저(높이 1,150) 공간'],['PUMP ROOM',10,14,'FR10 ~ FR14'],['COFF. (C)',88,90,'FR88 ~ FR90 코퍼댐'],['CHAIN LOCKER (P/S)',90,94,'윤곽 개략'],
+    ['DECK HOUSE (H01C)',2,10,'갑판 위 2,250'],['DECK STORE (S01C)',60,66,'갑판 위 2,200'],['WINDLASS CASING',88,93.5,'갑판 위 2,500']];
+  fillTable('tCmp',['구획','FR','X (m)','비고'],CMP.map(c=>[c[0],'FR'+c[1]+' ~ FR'+c[2],xFR(c[1]).toFixed(2)+' ~ '+xFR(c[2]).toFixed(2),c[3]]),i=>{const c=CMP[i];for(const k of BLOCKS)BV[k.id]=true;
+    shellOpacity=Math.min(shellOpacity,.2);deckOpacity=Math.min(deckOpacity,.2);refreshVis();lookAtBox(xFR(c[1]),xFR(c[2]),-8,8,0,5);});
+  fillTable('tMem',['부재','규격','근거'],[
+    ['선저 외판','10 mm, 킬판 12 × 1,800','H-201, H-203'],['빌지 외판','10 × 1,885, R500','H-201'],['선측 외판','9 mm','H-201'],['상갑판','9 mm, 갑판 종늑골 100×75×10 A @600','H-201'],
+    ['내저판','10 mm, BL+1,150, 종늑골 125×75×10 A','H-201'],['선저 종늑골','125×75×10 A @600','H-201'],['호퍼 경사판','1,750 × 10','H-201'],
+    ['선측 종격벽','9 mm, 종늑골 100×75×10 A','H-201'],['스트링거','BL+3,100, 9 mm + 90×9 F.B','H-201'],['중심선 파형 종격벽','9 mm','H-201, H-202'],
+    ['횡파형격벽','11 / 9 mm, 깊이 400','H-201, H-202'],['실체늑판 / 수밀늑판','9 mm + 90×9 F.B / 9 mm + BKT','H-203'],['중심 킬슨','9 mm + 125×75×10 A 수평','H-203'],
+    ['사이드 킬슨','선미 400×9 + 300×10 T, 선수 550×9 + 300×10 T','H-203'],['일반 늑골','125×75×10 A','H-202'],['웨브 프레임','화물부 9 mm, 선미 400×9 + 150×12 T, 선수 500×9 + 150×12 T','H-202, H-203'],
+    ['갑판 횡보','600×9 + 200×12 F.B (T)','H-201, H-206'],['갑판 거더','600×9 + 150×12 F.B (T)','H-201'],['빌지킬','250×50(90)×12/16 A + 65×9 D.PL','H-201'],
+    ['불워크','높이 1,000, 상부 250×10 + 90×10 F.B','B-103, H-203'],['갑판실','6 mm + 75×75×6 A, 높이 2,250','H-207'],['갑판창고','6 mm + 75×75×6 A, 높이 2,200','H-208'],['윈드라스 케이싱','7 mm + 75×75×6 A, 높이 2,500','H-209'],
+    ['재질','표기 없는 강재는 A급 연강 (235 N/mm²)','도면 NOTES']]);
+  fillTable('tDwg',['도면 번호','도면명','축척','모형 반영 내용'],[['B-103-00','LINES & OFF-SET','1/100','오프셋표로 선체 외판 형상, 불워크, 스케그'],['H-201-00','MIDSHIP SECTION','1/40','화물구역 단면 치수, 판 두께, 형강 규격'],
+    ['H-202-00','CONSTRUCTION PROFILE & DECK PLANS','1/100','격벽 위치, 구획, 갑판 구조물 위치'],['H-203-00','SHELL EXPANSION','1/100','외판 두께 구역, 늑판·거더 배치'],['H-204-00','AFT PART CONSTRUCTION','1/50','선미 웨브, 스트링거, 스케그'],
+    ['H-205-01','MID PART CONSTRUCTION (1/2)','1/50','화물구역 횡단면 확인'],['H-206-00','FORE PART CONSTRUCTION','1/50','선수 웨브, 킬슨, 평면 원호'],['H-207-00','DECK HOUSE CONSTRUCTION','1/50','갑판실 평면 윤곽, 높이, 보강재'],
+    ['H-208-00','DECK STORE CONSTRUCTION','1/50','갑판창고 FR60 ~ FR66'],['H-209-00','WINDLASS CASING CONSTRUCTION','1/50','윈드라스 케이싱 FR88 ~ FR93+300'],['H-220-00','BLOCK DIVISION','1/100','블록 경계와 탑재 순서']]);
+  const AS=['오프셋표 스테이션 사이의 선형은 단조 3차 보간으로 만들었다. 9.1/4 스테이션의 2.00 W.L 반폭 7,894는 앞뒤 값과 맞지 않아 7,984로 보고 반영했다.',
+    '선수 스테이션 사이 빌지 곡선의 중간점은 오프셋표 점을 매끄럽게 잇도록 보충했다. 9.1/2 이후 상부 평면은 반경 4,250 원호이며 9.1/2, 9.3/4 반폭과 일치한다.',
+    '선미 경사 선저는 AP에서 BL+2,000, AP+2,300에서 기선과 만나는 직선으로 두었다.',
+    '빌지킬의 길이 방향 범위는 도면에서 확인되지 않아 FR22 ~ FR80으로 가정했다.',
+    '횡파형격벽 11 mm와 9 mm의 경계 높이는 표기가 없어 스트링거 높이 BL+3,100으로 두었다.',
+    '선측 종격벽 종늑골은 BL+2,500, 3,750, 4,400에 개략 배치했다.',
+    'FR10, FR14, FR88, FR90 평판 격벽과 트랜섬, 스케그, 선수 전면판 두께는 도면 표기를 찾지 못해 9 ~ 10 mm로 표시했다.',
+    '체인로커는 상갑판 평면의 윤곽으로 FR90 ~ FR94, CL 300 ~ 2,300, BL+2,000 이상으로 개략 배치했다. 선미 스트링거 폭 600도 개략이다.',
+    '갑판실 내부 칸막이, 문, 창, 갑판 개구와 의장품은 넣지 않았다. 갑판실 지붕 맨홀(800×1,200)과 갑판창고 맨홀(Ø500)만 표시했다.',
+    '외판 두께 구역은 정점 색으로 칠해 경계가 약간 흐리게 보인다. 경계 위치는 SHELL EXPANSION을 우선한다.',
+    '블록 분리 보기의 이동 거리는 보기 편하게 정한 값이며 실제 탑재 간격이 아니다.'];
+  const ol=document.getElementById('tAs');for(const a of AS)ol.appendChild(el('li',{},a));}
+
+
+/* ================= 중량·무게중심 / 탱크 용적 ================= */
+const MASS={blk:{},lay:{},tot:null},TANK=[];let DISP=null;
+function acc(o,w,c){o.w+=w;o.m[0]+=w*c[0];o.m[1]+=w*c[1];o.m[2]+=w*c[2];}
+const mk=()=>({w:0,m:[0,0,0]});const cgOf=o=>o.w?o.m.map(v=>v/o.w):[0,0,0];
+function computeMass(){for(const B of BLOCKS)MASS.blk[B.id]=mk();MASS.tot=mk();
+  for(const m of parts){const u=m.userData;if(!u.w)continue;acc(MASS.blk[u.block],u.w,u.cg);acc(MASS.tot,u.w,u.cg);(MASS.lay[u.layer]=MASS.lay[u.layer]||mk());acc(MASS.lay[u.layer],u.w,u.cg);}
+  MASS.grp={M01C:mk(),M02C:mk()};for(const B of BLOCKS){if(B.grp==='M01C'||B.grp==='M02C'){const o=MASS.blk[B.id];acc(MASS.grp[B.grp],o.w,cgOf(o));}}
+  const gm=new THREE.OctahedronGeometry(.32,0),mm=new THREE.MeshBasicMaterial({color:0xf2b705,depthTest:false,transparent:true,opacity:.95});
+  for(const B of BLOCKS){const c=cgOf(MASS.blk[B.id]);const o=new THREE.Mesh(gm,mm);o.renderOrder=11;o.position.set(...c);o.userData={layer:'cog',block:B.id};groups[B.id].add(o);lineObjs.push(o);
+    addLabel('G '+B.id,'G',[c[0],c[1],c[2]+.55],'cog',B.id,'ref');}
+  const ct=cgOf(MASS.tot);const big=new THREE.Mesh(new THREE.OctahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:0xe0262f,depthTest:false}));big.renderOrder=12;big.position.set(...ct);
+  big.userData={layer:'cog',block:'REF'};refG.add(big);lineObjs.push(big);addLabel('G 선체 강재 전체','G',[ct[0],ct[1],ct[2]+.9],'cog','REF','blk');}
+function polyAC(P){let A=0,X=0,Y=0;const n=P.length;for(let i=0;i<n;i++){const [x0,y0]=P[i],[x1,y1]=P[(i+1)%n];const c=x0*y1-x1*y0;A+=c;X+=(x0+x1)*c;Y+=(y0+y1)*c;}
+  return Math.abs(A)<1e-12?{A:0,cy:0,cz:0}:{A:Math.abs(A/2),cy:X/(3*A),cz:Y/(3*A)};}
+function integ(x0,x1,secFn){const n=Math.max(6,Math.ceil((x1-x0)/.1)),dx=(x1-x0)/n;let V=0,mx=0,my=0,mz=0;
+  for(let i=0;i<n;i++){const x=x0+(i+.5)*dx;const a=secFn(x);V+=a.A*dx;mx+=a.A*dx*x;my+=a.A*dx*a.cy;mz+=a.A*dx*a.cz;}return {V,lcg:V?mx/V:0,tcg:V?my/V:0,vcg:V?mz/V:0};}
+const cotSec=x=>{const d=[];for(let i=0;i<=14;i++){const y=YLB*(1-i/14);d.push([y,deckZ(x,y)]);}return polyAC([[0,ZIB],[YHOP,ZIB],[YLB,1.9],...d]);};
+const voidSec=x=>{const w=polyAC(dedupe([[YHOP,ZIB],...cutZ(secPts(x),ZIB,false),[YLB,deckZ(x,YLB)],[YLB,1.9]]));const b=polyAC(dedupe([...cutZ(secPts(x),ZIB,true),[0,ZIB]]));
+  const A=w.A+b.A;return {A:2*A,cy:0,cz:(w.A*w.cz+b.A*b.cz)/A};};
+const fullSec=x=>polyAC(fullContour(x));
+function computeTanks(){const T=[[5,14,30],[4,30,45],[3,45,60],[2,60,75],[1,75,88]];
+  for(const [n,f0,f1] of T){const r=integ(xFR(f0),xFR(f1),cotSec);TANK.push({n:'NO.'+n+' C.O.T (P)',f0,f1,...r,kind:'cot'});TANK.push({n:'NO.'+n+' C.O.T (S)',f0,f1,...r,tcg:-r.tcg,kind:'cot'});}
+  for(const [n,f0,f1] of T){const r=integ(xFR(f0),xFR(f1),voidSec);TANK.push({n:'NO.'+n+' VOID (P&S)',f0,f1,...r,kind:'void'});}
+  TANK.push({n:'COFF. (C)',f0:88,f1:90,...integ(xFR(88),xFR(90),fullSec),kind:'coff'});
+  DISP=integ(0,59,x=>polyAC(splitZ(fullContour(x),DLWL,true)));}
+const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2),f3=v=>v.toFixed(3);
+const tcgT=v=>Math.abs(v)<.005?'0.00':f2(Math.abs(v))+(v>0?' P':' S');
+function buildMassTables(){
+  const rows=[],ids=[];for(const B of BLOCKS){const o=MASS.blk[B.id],c=cgOf(o);rows.push([B.id,B.fr,f2(o.w),f3(c[0]),frTxt(c[0]),tcgT(c[1]),f3(c[2]),B.grp]);ids.push(B.id);}
+  for(const k of ['M01C','M02C']){const o=MASS.grp[k],c=cgOf(o);rows.push([k,k==='M01C'?'U01C+U02C+B01C+B02C':'U03C+U04C+B03C+B04C',f2(o.w),f3(c[0]),frTxt(c[0]),tcgT(c[1]),f3(c[2]),'탑재 그룹']);ids.push(null);}
+  const c=cgOf(MASS.tot);rows.push(['합계','선체 강재 전체',f2(MASS.tot.w),f3(c[0]),frTxt(c[0]),tcgT(c[1]),f3(c[2]),'']);ids.push(null);
+  fillTable('tW',['블록','범위','중량 (t)','LCG (m, AP 기준)','LCG (FR)','TCG (m)','VCG (m, BL 기준)','그룹'],rows,i=>{const id=ids[i];if(!id){for(const k of BLOCKS)BV[k.id]=true;LV.cog=true;refreshVis();lookAtBox(0,59,-8,8,0,5);return;}
+    const b=BLOCKS.find(q=>q.id===id);for(const k of BLOCKS)BV[k.id]=k.id===id;LV.cog=true;setColorMode('blk');explode=0;refreshVis();
+    const z0=b.z==='above'?ZIB:(b.z==='house'?5:0),z1=b.z==='below'?ZIB:(b.z==='house'?7.5:5.2);lookAtBox(b.x0,b.x1,-8,8,z0,z1);});
+  document.getElementById('wNote').textContent='중량은 모형에 들어간 판과 형강의 면적(또는 부피)에 도면 두께와 강재 비중 7.85를 곱해 더한 값이다. 경감공은 빼고 계산했고, 용접 금속, 압연 공차, 칼라·스칼럽, 소형 브래킷, 의장품과 도장은 들어 있지 않다. 실제 강재 중량은 이보다 대략 5 ~ 10 % 크게 나오는 것이 보통이므로 견적이나 중량 관리용으로 쓸 때는 할증을 따로 적용해야 한다.';
+  const LN=Object.fromEntries(LAYERS.map(([k,n])=>[k,n]));const tot=MASS.tot.w;
+  fillTable('tWL',['부재 구분','중량 (t)','비율','VCG (m)'],Object.entries(MASS.lay).sort((a,b)=>b[1].w-a[1].w).map(([k,o])=>[LN[k]||k,f2(o.w),f1(o.w/tot*100)+' %',f3(cgOf(o)[2])]));
+  const cot=TANK.filter(t=>t.kind==='cot');const sumC=cot.reduce((a,t)=>a+t.V,0);
+  const trs=TANK.map(t=>[t.n,'FR'+t.f0+' ~ FR'+t.f1,f1(t.V),t.kind==='cot'?f1(t.V*.98):'—',f3(t.lcg),tcgT(t.tcg),f3(t.vcg)]);
+  trs.push(['C.O.T 합계','FR14 ~ FR88',f1(sumC),f1(sumC*.98),'—','—','—']);
+  fillTable('tTank',['구획','범위','용적 100 % (m³)','98 % (m³)','LCG (m)','TCG (m)','VCG (m)'],trs,i=>{const t=TANK[i];if(!t)return;for(const k of BLOCKS)BV[k.id]=true;shellOpacity=Math.min(shellOpacity,.2);deckOpacity=Math.min(deckOpacity,.2);refreshVis();lookAtBox(xFR(t.f0),xFR(t.f1),-8,8,0,5);});
+  document.getElementById('tkNote').textContent=`용적은 형 치수로 계산했고 내부 부재 공제는 하지 않았다. 화물탱크는 내저판(BL+1,150), 종격벽(CL±7,100), 호퍼, 상갑판 캠버로 둘러싸인 공간이며 파형격벽은 중심면 위치로 보았다. 참고로 D.L.W.L 4.000에서의 형배수용적은 ${f1(DISP.V)} m³, 해수 비중 1.025 기준 배수량은 ${f1(DISP.V*1.025)} t, 부심 LCB는 AP에서 ${f3(DISP.lcg)} m, KB는 ${f3(DISP.vcg)} m이다.`;}
+
+/* ================= 시작 ================= */
+function start(){
+  resize();buildAll();computeMass();computeTanks();buildTables();buildMassTables();buildLugs();buildErTable();buildFab();applyClip();refreshVis();drawLegend();
+  goView('iso1');if(anim){camera.position.copy(anim.p1);controls.target.copy(anim.t1);anim=null;}controls.update();
+  document.getElementById('busy').hidden=true;requestAnimationFrame(loop);}
+new ResizeObserver(resize).observe(viewer);
+
+
+/* ---- 리프팅 아이 (도면에 없음: 블록 G 기준 계획안) ---- */
+const LUGS=[];const LUG_SWL=[5,10,15,20,25,30,40];const LUG_DAF=1.25;
+function buildLugs(){const strong=[...new Set([...WEB_FR,...BHD_FR,4,8,10,93,96])].sort((a,b)=>a-b);
+  const pm=new THREE.MeshStandardMaterial({color:0xff5a36,emissive:0x4a1206,metalness:.2,roughness:.5});
+  const plate=new THREE.BoxGeometry(.5,.04,.34),ring=new THREE.TorusGeometry(.1,.028,8,20);
+  const add=(B,list,where)=>{const o=MASS.blk[B.id],G=cgOf(o),Wl=o.w*(1+ER_MARGIN),per=Wl*LUG_DAF/3,swl=LUG_SWL.find(v=>v>=per)||Math.ceil(per/5)*5;
+    list.forEach(([x,y,z,fr,st],i)=>{const m=new THREE.Group();const a=new THREE.Mesh(plate,pm);a.position.z=.17;const r=new THREE.Mesh(ring,pm);r.rotation.x=Math.PI/2;r.position.z=.24;m.add(a,r);
+      m.position.set(x,y,z);m.userData={layer:'lug',block:B.id};groups[B.id].add(m);lineObjs.push(m);
+      const nm=B.id+'-'+(i+1);addLabel('LE '+nm,String(i+1),[x,y,z+.55],'lug',B.id,'lug');
+      LUGS.push({id:nm,block:B.id,fr,x,y,z,st,per,swl,W:Wl,G});});};
+  const pick=(B,G)=>{const c=strong.filter(f=>{const x=xFR(f);return x>B.x0+.45&&x<B.x1-.45;});const L=B.x1-B.x0;let best=null;
+    for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){const a=xFR(c[i]),b=xFR(c[j]);const sc=Math.abs((a+b)/2-G[0])*2+Math.abs((b-a)-.55*L);if(!best||sc<best.sc)best={sc,fa:c[i],fb:c[j]};}return best;};
+  for(const B of BLOCKS){const G=cgOf(MASS.blk[B.id]);
+    if(B.z==='below'||B.z==='above'){const bp=pick(B,G);const below=B.z==='below';const L=[];
+      for(const f of [bp.fa,bp.fb])for(const sY of [1,-1]){const x=xFR(f),y=sY*4.8;L.push([x,y,below?ZIB:deckZ(x,y),f,below?`내저판 위, 사이드 거더 CL${sY>0?'+':'−'}4,800 × 늑판 FR${f}`:`상갑판 위, 갑판 거더 CL${sY>0?'+':'−'}4,800 × 갑판 횡보 FR${f}`]);}
+      add(B,L);}
+    else if(B.id==='A01C'){const bp=pick(B,G);const L=[];for(const f of [bp.fa,bp.fb])for(const sY of [1,-1]){const x=xFR(f),y=sY*4.8;L.push([x,y,deckZ(x,y),f,`상갑판 위, CL${sY>0?'+':'−'}4,800 × ${BHD_FR.includes(f)?'격벽':'웨브'} FR${f}`]);}add(B,L);}
+    else if(B.id==='F01C'){const L=[];for(const f of [90,96]){const x=xFR(f);const yy=hbDeck(x)-1>=4.8?4.8:2.4;
+        for(const sY of [1,-1])L.push([x,sY*yy,deckZ(x,sY*yy),f,`상갑판 위, ${yy>4?'갑판 거더 ':''}CL${sY>0?'+':'−'}${Math.round(yy*1000).toLocaleString()} × ${f===90?'격벽':'웨브 빔'} FR${f}`]);}add(B,L);}
+    else if(B.id==='H01C'){const ZT=deckZ(3,0)+2.25;add(B,[[xFR(3),5.4,ZT,3,'갑판실 지붕, 외벽 모서리 FR3 CL+5,400'],[xFR(3),-1.2,ZT,3,'갑판실 지붕, 외벽 FR3 CL−1,200'],[xFR(9),5.4,ZT,9,'갑판실 지붕, 외벽 FR9 CL+5,400'],[xFR(9),-5.4,ZT,9,'갑판실 지붕, 외벽 FR9 CL−5,400']]);}
+    else if(B.id==='S01C'){const ZT=deckZ(xFR(63),0)+2.2;add(B,[[xFR(60)+.3,.9,ZT,60,'창고 지붕, 외벽 모서리 FR60+300'],[xFR(60)+.3,-.9,ZT,60,'창고 지붕, 외벽 모서리 FR60+300'],[xFR(66)-.3,.9,ZT,66,'창고 지붕, 외벽 모서리 FR66−300'],[xFR(66)-.3,-.9,ZT,66,'창고 지붕, 외벽 모서리 FR66−300']]);}}
+  const fy=y=>Math.abs(y)<.005?'0':Math.round(Math.abs(y)*1000).toLocaleString()+(y>0?' P':' S');
+  fillTable('tLug',['번호','블록','위치 (FR)','X (m)','Y (mm)','Z (m)','붙는 구조','블록 인양 중량 (t)','설계 하중/개 (t)','형식 (SWL)'],LUGS.map(l=>[l.id,l.block,frTxt(l.x),f3(l.x),fy(l.y),f3(l.z),l.st,f1(l.W),f1(l.per),'D형 '+l.swl+' t']),i=>{const l=LUGS[i];if(ER.on)erExit();
+    for(const k of BLOCKS)BV[k.id]=k.id===l.block;LV.lug=true;setColorMode('blk');explode=0;refreshVis();const b=BLOCKS.find(q=>q.id===l.block);lookAtBox(b.x0,b.x1,-8,8,Math.max(0,l.z-3),l.z+1.5);document.querySelector('.viewer').scrollIntoView({behavior:'smooth'});});
+  document.getElementById('lugNote').textContent='도면(H-220 포함)에는 리프팅 아이 위치가 없으므로 이 표는 계획안이다. 블록마다 4개를 두고, 블록 무게중심(LCG)을 가운데에 두도록 앞뒤 강구조 늑골(웨브 프레임 또는 격벽) 두 곳을 골랐다. 폭 방향은 화물구역 블록이 갑판 거더·사이드 거더가 있는 CL±4,800이고, 선수 F01C 앞쪽은 선폭이 좁아 안쪽으로 옮겼다. 설계 하중은 할증 7 % 포함 블록 중량에 동하중 계수 1.25를 곱하고, 네 점 중 세 점이 하중을 받는 것으로 보아 3으로 나눈 값이다. 이중저 블록(B)을 뒤집어 만들 경우 반전용 아이(턴오버 러그)는 따로 필요하다. 실제 적용 전에 생산설계에서 국부 강도와 슬링 각도를 확인해야 한다.';}
+
+
+/* ---- F01C 제작(갑판 아래 지그)과 크레인 2대 반전 ---- */
+const FC=new THREE.Vector3(55.85,0,2.55),F_JIG=.9,F_PZ0=F_JIG+(deckZ(53.8,0)-FC.z),F_PZL=6.2,F_PZ1=.8+FC.z;
+const FAB_STEPS=[
+ {k:'핀 지그 설치',t:'정반 위에 핀 지그를 세우고 갑판 캠버 150에 맞춰 높이를 조정한다.',phi:Math.PI,pz:F_PZ0,jig:1},
+ {k:'갑판 판 배치',t:'상갑판 판을 지그 위에 뒤집어 놓고(갑판 면이 아래) 판계 용접을 한다.',phi:Math.PI,pz:F_PZ0,jig:1},
+ {k:'갑판 종늑골·거더',t:'갑판 종늑골과 갑판 거더(CL±2,400 / ±4,800)를 붙인다.',phi:Math.PI,pz:F_PZ0,jig:1},
+ {k:'격벽·웨브·늑골',t:'FR88, FR90 격벽을 세우고 FR93, FR96 웨브 빔과 일반 늑골을 붙인다.',phi:Math.PI,pz:F_PZ0,jig:1},
+ {k:'킬슨·체인로커',t:'선수 킬슨·사이드 킬슨, 수밀늑판, 체인로커를 붙인다.',phi:Math.PI,pz:F_PZ0,jig:1},
+ {k:'외판 취부',t:'선측·선저 외판과 선수 전면판을 씌우고 용접한다. 블록 구조가 완성된다.',phi:Math.PI,pz:F_PZ0,jig:1},
+ {k:'반전 러그·결속',t:'반전 러그를 달고 주 크레인(M)은 FR88 끝면 갑판 쪽 러그, 보조 크레인(S)은 FR96 선저 러그에 건다.',phi:Math.PI,pz:F_PZ0,jig:1,crane:1,rm:'m',rs:1},
+ {k:'들어 올리기',t:'두 크레인이 함께 감아 블록을 지그에서 떼고 바닥에서 약 1.8 m 띄운다.',phi:Math.PI,pz:F_PZL,crane:1,rm:'m',rs:1},
+ {k:'90° 세우기',t:'주 크레인은 감고 보조 크레인은 풀어 FR88 쪽을 들어 올린다. 블록이 세워지고 하중이 두 크레인에 나뉜다.',phi:Math.PI/2,pz:F_PZL,crane:1,rm:'m',rs:1,dur:3200},
+ {k:'180° 반전',t:'보조 크레인을 더 풀어 블록을 계속 넘긴다. 갑판이 위로 오면 하중을 모두 주 크레인에 넘기고 보조 크레인 와이어를 푼다.',phi:0,pz:F_PZL,crane:1,rm:'m',rs:0,dur:3400},
+ {k:'반목 위 착지',t:'주 크레인으로 내려 반목 위에 바로 놓는다(갑판이 위).',phi:0,pz:F_PZ1,crane:1,rm:'m',rs:0,sup:1},
+ {k:'갑판 위 의장',t:'불워크와 윈드라스 케이싱을 얹고 탑재용 리프팅 아이(LE)를 달아 탑재 준비를 마친다.',phi:0,pz:F_PZ1,crane:1,sup:1}];
+const F_LUG={m:[[52.85,4.0,'d'],[52.85,-4.0,'d']],s:[[57.4,2.4,null],[57.4,-2.4,null]]};
+for(const k in F_LUG)for(const q of F_LUG[k])q[2]=q[2]==='d'?deckZ(q[0],q[1])-.45:secPts(q[0])[0][1];
+const fabG=new THREE.Group();fabG.visible=false;scene.add(fabG);const FCR={};let fabTL=[];
+function fabPartStep(u){const L=u.layer,n=u.name||'';if(L==='deck')return 2;if(L==='longs'||L==='dgird')return 3;if(L==='dbs')return 5;if(L==='wlc')return n.includes('체인로커')?5:12;
+  if(L==='shell'||L==='appx')return 6;if(L==='bulwark')return 12;return 4;}
+function fabMat(phi,pz){const m=new THREE.Matrix4().makeTranslation(FC.x,0,pz);m.multiply(new THREE.Matrix4().makeRotationY(phi));m.multiply(new THREE.Matrix4().makeTranslation(-FC.x,-FC.y,-FC.z));return m;}
+function makeCrane(x,y,name){const c={};const col=new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.3,roughness:.6}),dk=new THREE.MeshStandardMaterial({color:0x3a3f44,metalness:.3,roughness:.7});
+  c.root=new THREE.Group();c.root.position.set(x,y,0);fabG.add(c.root);
+  for(const s of [1,-1]){const t=new THREE.Mesh(new THREE.BoxGeometry(7.5,1.1,1.2),dk);t.position.set(0,s*2.2,.6);c.root.add(t);}
+  c.body=new THREE.Group();c.body.position.z=1.2;c.root.add(c.body);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(5.5,3.4,2.4),col);cab.position.set(-.8,0,1.2);c.body.add(cab);
+  const cw=new THREE.Mesh(new THREE.BoxGeometry(1.6,3.4,2.2),dk);cw.position.set(-4.2,0,1.3);c.body.add(cw);
+  c.boom=new THREE.Group();scene.add(c.boom);fabG.add(c.boom);const bm=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.9),col);bm.position.x=.5;c.boom.add(bm);
+  const be=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,.9,.9)),new THREE.LineBasicMaterial({color:0x6b5a12}));be.position.x=.5;c.boom.add(be);
+  c.hook=new THREE.Mesh(new THREE.BoxGeometry(.7,.5,.9),dk);fabG.add(c.hook);
+  const lm=new THREE.LineBasicMaterial({color:0xe6e8ea});c.line=new THREE.LineSegments(new THREE.BufferGeometry(),lm);c.line.geometry.setAttribute('position',new THREE.Float32BufferAttribute(new Array(30).fill(0),3));c.line.frustumCulled=false;fabG.add(c.line);
+  c.lab={el:null};addLabel(name,name.split(' ')[0],[x,y,8],'fab','FAB','blk');c.lab=labels[labels.length-1];c.x=x;c.y=y;return c;}
+function buildFab(){const ground=new THREE.Mesh(new THREE.PlaneGeometry(70,46),new THREE.MeshStandardMaterial({color:0x3b4045,roughness:.95,metalness:0}));ground.position.set(FC.x,0,0);fabG.add(ground);
+  const gl=new THREE.GridHelper(70,35,0x50565c,0x464c52);gl.rotation.x=Math.PI/2;gl.position.set(FC.x,0,.01);fabG.add(gl);
+  const jm=new THREE.MeshStandardMaterial({color:0xd6dadd,metalness:.3,roughness:.5});FCR.jig=new THREE.Group();fabG.add(FCR.jig);
+  for(let x=53.0;x<=58.6;x+=1.2)for(let y=-7.2;y<=7.21;y+=1.8){if(Math.abs(y)>hbDeck(x)-.4)continue;const zt=F_PZ0-(deckZ(x,y)-FC.z);const xi=2*FC.x-x;const b=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,zt),jm);b.position.set(xi,y,zt/2);FCR.jig.add(b);}
+  FCR.sup=new THREE.Group();fabG.add(FCR.sup);for(const x of [53.4,55.0,56.6])for(const y of [-4.8,0,4.8]){const b=new THREE.Mesh(new THREE.BoxGeometry(.6,.6,.8),new THREE.MeshStandardMaterial({color:0x8a6a3c,roughness:.9}));b.position.set(x,y,.4);FCR.sup.add(b);}
+  FCR.M=makeCrane(FC.x+17,-3,'M 주 크레인');FCR.S=makeCrane(FC.x-17,-3,'S 보조 크레인');
+  const tm=new THREE.MeshStandardMaterial({color:0xe0262f,emissive:0x3a0508,roughness:.5});
+  for(const k of ['m','s'])for(const q of F_LUG[k]){const m=new THREE.Mesh(k==='m'?new THREE.BoxGeometry(.06,.45,.45):new THREE.BoxGeometry(.45,.45,.06),tm);m.position.set(q[0]+(k==='m'?-.15:0),q[1],q[2]+(k==='m'?0:-.2));m.userData={layer:'tlug',block:'F01C',k};groups.F01C.add(m);fabTL.push(m);m.visible=false;}
+  // table
+  const W=MASS.blk.F01C.w*(1+ER_MARGIN);const rows=FAB_STEPS.map((S,i)=>{const L=fabLoads(i+1);return [String(i+1),S.k,S.t,L?f1(L[0]):'—',L?f1(L[1]):'—'];});
+  fillTable('tFab',['단계','작업','내용','주 크레인 M (t)','보조 크레인 S (t)'],rows,i=>{fbGo(i+1);document.querySelector('.viewer').scrollIntoView({behavior:'smooth'});});
+  document.getElementById('fabNote').textContent=`F01C는 상갑판을 지그 위에 뒤집어 놓고 짓는 갑판 선행(deck-down) 방식으로 보았다. 반전은 블록 폭 방향(Y) 축을 중심으로 180° 돌리며, 주 크레인 M은 FR88 쪽, 보조 크레인 S는 FP 쪽에 선다. 반전 러그는 FR88 격벽 끝면 갑판 쪽(CL±4,000, 갑판 아래 450)과 FR96 선저(CL±2,400, 사이드 킬슨·웨브 빔 교차부) 두 쌍을 계획했다. 주 크레인 러그를 갑판 쪽 모서리에 두어 반전 내내 무게중심이 두 걸이점 사이에 오거나 주 크레인 쪽으로 넘어가게 했고, 재결속 없이 180°를 돌린다. 크레인 하중은 할증 7 % 포함 블록 중량 ${f1(W)} t을 두 크레인 걸이점과 무게중심의 수평 거리 비로 나눈 정적 하중이며, 동하중과 줄걸이 기구 무게는 들어 있지 않다. 불워크와 윈드라스 케이싱은 반전 뒤에 얹으므로 반전 중량에서는 빠지지만 표에는 블록 전체 중량으로 안전 측 값을 적었다. 도면에 반전 계획이 없으므로 모두 계획안이다.`;}
+function fabLugW(k,phi,pz){const M=fabMat(phi,pz);const a=F_LUG[k].map(q=>new THREE.Vector3(q[0],q[1],q[2]).applyMatrix4(M));return a;}
+function fabLoads(step){const S=FAB_STEPS[step-1];if(!S.crane||step>=11)return null;if(!S.rs)return [MASS.blk.F01C.w*(1+ER_MARGIN),0];const W=MASS.blk.F01C.w*(1+ER_MARGIN);const M=fabMat(S.phi,S.pz);
+  const G=new THREE.Vector3(...cgOf(MASS.blk.F01C)).applyMatrix4(M);const mx=fabLugW(S.rm,S.phi,S.pz)[0].x,sx=fabLugW('s',S.phi,S.pz)[0].x;
+  if(!S.rs)return [W,0];let r=(G.x-sx)/(mx-sx);r=Math.min(1,Math.max(0,r));return [W*r,W*(1-r)];}
+function fabState(e){const A=FAB_STEPS[(FB.from||FB.step)-1]||FAB_STEPS[0],B=FAB_STEPS[FB.step-1];const k=FB.from?e:1;
+  return {phi:A.phi+(B.phi-A.phi)*k,pz:A.pz+(B.pz-A.pz)*k,B,A,k};}
+function fabApply(e){const st=fabState(e),B=st.B;const g=groups.F01C;g.matrixAutoUpdate=false;g.matrix.copy(fabMat(st.phi,st.pz));g.matrixWorldNeedsUpdate=true;
+  FCR.jig.visible=FB.step<=7||(FB.step===8&&st.k<.15);FCR.sup.visible=FB.step>=10;
+  const crane=!!B.crane;for(const c of [FCR.M,FCR.S]){c.root.visible=c.boom.visible=c.hook.visible=c.line.visible=crane;c.lab.vis=crane;}
+  if(!crane)return;
+  const rm=B.rm||(FB.step===12&&st.k<.3?'m':null);const sOn=B.rs||(FB.step===10&&st.phi>.3);
+  const rig=(c,k,on,dir)=>{const P=on?fabLugW(k,st.phi,st.pz):null;const mid=on?P[0].clone().add(P[1]).multiplyScalar(.5):null;
+    const hk=on?new THREE.Vector3(mid.x,mid.y,mid.z+5.2):new THREE.Vector3(c.x+dir*8,c.y,14);c.hook.position.copy(hk);
+    const tip=new THREE.Vector3(hk.x,hk.y,Math.max(24,hk.z+4));const piv=new THREE.Vector3(c.x+dir*1.5,c.y,4.2);const d=tip.clone().sub(piv);
+    c.boom.position.copy(piv);c.boom.scale.set(d.length(),1,1);c.boom.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),d.clone().normalize());
+    c.body.rotation.z=Math.atan2(d.y,d.x);const a=c.line.geometry.attributes.position;const v=[tip,hk];if(on)for(const q of P)v.push(hk,q);
+    for(let i=0;i<10;i++){const q=v[Math.min(i,v.length-1)];a.setXYZ(i,q.x,q.y,q.z);}a.needsUpdate=true;c.line.geometry.setDrawRange(0,v.length);
+    c.lab.pos.set(c.x,c.y,7.5);};
+  rig(FCR.M,rm||'m',!!rm,-1);rig(FCR.S,'s',!!sOn,1);
+  for(const m of fabTL)m.visible=FB.step>=7&&FB.step<=11;}
+function fbVis(){for(const m of parts)if(m.userData.block==='F01C')m.visible=m.visible&&fabPartStep(m.userData)<=FB.step;
+  for(const e of edgeObjs)if(e.userData.block==='F01C')e.visible=e.visible&&(e.userData.layer==='wlc'?FB.step>=12:fabPartStep(e.userData)<=FB.step);
+  for(const l of lineObjs)if(l.userData.block==='F01C'&&l.userData.layer==='lug')l.visible=FB.step>=12;
+  for(const l of lineObjs)if(l.userData.block==='F01C'&&l.userData.layer==='cog')l.visible=false;}
+function fbTick(now){const k=Math.min(1,(now-FB.st)/FB.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;fabApply(e);if(k>=1){FB.st=0;FB.from=FB.step;}}
+function fbGo(s){if(ER.on)erExit();if(!FB.on){FB.on=true;FB.clip=Object.assign({},CLIP);Object.assign(CLIP,{x0:-20,x1:80,y0:-30,y1:30,z0:-3,z1:40});applyClip();explode=0;FB.from=0;fabG.visible=true;FB.op=[shellOpacity,deckOpacity];shellOpacity=.55;deckOpacity=.9;FB.wide=null;}
+  const wide=s>=7;if(FB.wide!==wide){FB.wide=wide;wide?lookAtBox(FC.x-22,FC.x+22,-14,10,0,18):lookAtBox(FC.x-8,FC.x+8,-9,9,0,7);}
+  FB.from=FB.st?FB.from:FB.step;FB.step=s;FB.dur=FAB_STEPS[s-1].dur||1600;FB.st=performance.now();for(const B of BLOCKS)BV[B.id]=B.id==='F01C';BV.REF=false;refreshVis();fabApply(0);fbBar();}
+function fbPlay(){fbStop();fbGo(1);FB.from=0;let i=1;const nx=()=>{i++;if(i>FAB_STEPS.length){fbStop();return;}fbGo(i);FB.play=setTimeout(nx,(FAB_STEPS[i-1].dur||1600)+900);};FB.play=setTimeout(nx,1900);fbBar();}
+function fbStop(){if(FB.play){clearTimeout(FB.play);FB.play=null;if(FB.on)fbBar();}}
+function fbExit(){fbStop();FB.on=false;FB.step=0;FB.st=0;fabG.visible=false;const g=groups.F01C;g.matrixAutoUpdate=true;g.updateMatrix();for(const m of fabTL)m.visible=false;
+  if(FB.clip){Object.assign(CLIP,FB.clip);applyClip();}if(FB.op){[shellOpacity,deckOpacity]=FB.op;FB.op=null;}for(const B of BLOCKS)BV[B.id]=true;BV.REF=true;document.getElementById('erBar').hidden=true;
+  for(const b of document.querySelectorAll('#menu button[data-p=fab]'))b.classList.remove('on');refreshVis();goView('iso1');}
+function fbBar(){const s=FB.step,S=FAB_STEPS[s-1],N=FAB_STEPS.length;const L=fabLoads(s);const bar=document.getElementById('erBar');bar.hidden=false;bar.textContent='';
+  const Bt=(t,f,c,ti)=>el('button',{className:c||'',title:ti||'',on:{click:f}},t);
+  const r=el('div',{className:'er-r'},Bt('◀',()=>fbGo(Math.max(1,s-1))),...FAB_STEPS.map((q,i)=>Bt(String(i+1),()=>{fbStop();fbGo(i+1);},i+1===s?'on':(i+1<s?'':'dn'),q.k)),
+    Bt('▶',()=>fbGo(Math.min(N,s+1))),el('span',{className:'sep'}),Bt(FB.play?'멈춤':'재생',()=>{FB.play?fbStop():fbPlay();}),Bt('표',()=>document.getElementById('tFab').scrollIntoView({behavior:'smooth'})),Bt('닫기',()=>fbExit()));
+  const t=el('div',{className:'er-t'},el('b',{},`F01C ${s}/${N} ${S.k}`),document.createTextNode(L?` · 크레인 하중 M ${f1(L[0])} t / S ${f1(L[1])} t (정적, 할증 7 %)`:(s>=11?' · 반목 위 착지':' · 지그 위 조립')),el('div',{},S.t));
+  bar.append(r,t);for(const b of document.querySelectorAll('#menu button[data-p=fab]'))b.classList.add('on');}
+
+/* ---- 블록 탑재 순서 (H-220 ERECTION PLAN) ---- */
+const ER_STEPS=[
+ {k:'M01C 조립',ids:['B01C','B02C'],t:'B01C, B02C 이중저 블록을 정반에 놓고 맞대어 M01C 하부를 만든다.',where:'정반(지상)'},
+ {k:'M01C 조립',ids:['U01C','U02C'],t:'U01C, U02C를 이중저 위에 얹어 M01C(FR14+100 ~ FR52+100)를 완성한다.',where:'정반(지상)'},
+ {k:'M02C 조립',ids:['B03C','B04C'],t:'B03C, B04C 이중저 블록을 놓고 맞대어 M02C 하부를 만든다.',where:'정반(지상)'},
+ {k:'M02C 조립',ids:['U03C','U04C'],t:'U03C, U04C를 얹어 M02C(FR52+100 ~ FR88-100)를 완성한다.',where:'정반(지상)'},
+ {k:'M02C 선행 탑재',ids:['S01C'],t:'갑판창고 S01C를 M02C 상갑판 위 FR60 ~ FR66에 얹는다.',where:'정반(지상)'},
+ {k:'M10C 결합',ids:[],t:'M01C와 M02C를 FR52+100에서 맞대어 화물구역 M10C로 합친다. 이 단계부터 선대 탑재이다.',where:'선대',join:true},
+ {k:'선미 결합',ids:['A01C'],t:'선미 A01C(AP ~ FR14+100)를 M10C 뒤쪽에 붙인다.',where:'선대'},
+ {k:'갑판실 탑재',ids:['H01C'],t:'갑판실 H01C를 A01C 상갑판 위 FR2 ~ FR10에 얹는다.',where:'선대'},
+ {k:'선수 결합',ids:['F01C'],t:'선수 F01C(FR88-100 ~ FP)를 붙여 선체를 완성한다.',where:'선대'}];
+const ER_MARGIN=.07;
+function erStepOf(id){for(let i=0;i<ER_STEPS.length;i++)if(ER_STEPS[i].ids.includes(id))return i+1;return 99;}
+function erPos(id,s){const B=BLOCKS.find(b=>b.id===id);const sp=s<6;
+  let x=0;if(B.grp==='M01C')x=sp?-3:0;else if(B.grp==='M02C'||id==='S01C')x=sp?3:0;
+  if(erStepOf(id)>s){if(id==='A01C')return [x-10,0,0];if(id==='F01C')return [x+10,0,0];return [x,0,B.z==='below'?-4:6];}
+  return [x,0,0];}
+function erApply(e){const s=ER.step,f=ER.from;
+  for(const B of BLOCKS){const st=erStepOf(B.id);BV[B.id]=st<=s;
+    const a=erPos(B.id,f),b=erPos(B.id,s);groups[B.id].position.set(a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e);}
+}
+function erTick(now){const k=Math.min(1,(now-ER.st)/ER.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;erApply(e);if(k>=1){ER.st=0;ER.from=ER.step;}}
+function erGo(s,quiet){if(FB.on)fbExit();if(!ER.on){ER.on=true;explode=0;setColorMode('blk');ER.from=0;goView('iso1');}
+  ER.from=ER.st?ER.from:ER.step;ER.step=s;ER.st=performance.now();for(const B of BLOCKS)BV[B.id]=erStepOf(B.id)<=s;BV.REF=s>=ER_STEPS.length;refreshVis();erApply(0);erBar();}
+function erPlay(){erStop();erGo(1,true);ER.from=0;let i=1;ER.play=setInterval(()=>{i++;if(i>ER_STEPS.length){erStop();return;}erGo(i,true);},1700);erBar();}
+function erStop(){if(ER.play){clearInterval(ER.play);ER.play=null;if(ER.on)erBar();}}
+function erBar(){const s=ER.step,S=ER_STEPS[s-1],N=ER_STEPS.length;let cum=0;for(const B of BLOCKS)if(erStepOf(B.id)<=s)cum+=MASS.blk[B.id].w;
+  const lift=S.join?MASS.grp.M01C.w+MASS.grp.M02C.w+MASS.blk.S01C.w:S.ids.reduce((a,id)=>a+MASS.blk[id].w,0);
+  const bar=document.getElementById('erBar');bar.hidden=false;bar.textContent='';
+  const B=(t,f,c,ti)=>el('button',{className:c||'',title:ti||'',on:{click:f}},t);
+  const r=el('div',{className:'er-r'},B('◀',()=>erGo(Math.max(1,s-1)),'','이전 단계'),
+    ...ER_STEPS.map((q,i)=>B(String(i+1),()=>{erStop();erGo(i+1);},i+1===s?'on':(i+1<s?'':'dn'),q.k)),
+    B('▶',()=>erGo(Math.min(N,s+1)),'','다음 단계'),el('span',{className:'sep'}),
+    B(ER.play?'멈춤':'재생',()=>{ER.play?erStop():erPlay();}),B('표',()=>document.getElementById('tEr').scrollIntoView({behavior:'smooth'})),B('닫기',()=>erExit()));
+  const t=el('div',{className:'er-t'},el('b',{},`${s}/${N} ${S.k}`),document.createTextNode(` · ${S.where} · `+(S.join?'결합 ':'인양 ')+f1(lift*(1+ER_MARGIN))+' t · 누계 '+f1(cum*(1+ER_MARGIN))+' t (할증 7 %)'),el('div',{},S.t));
+  bar.append(r,t);for(const b of document.querySelectorAll('#menu button[data-p=erect]'))b.classList.add('on');}
+function erExit(){erStop();ER.on=false;ER.step=0;ER.st=0;for(const B of BLOCKS)BV[B.id]=true;BV.REF=true;document.getElementById('erBar').hidden=true;for(const b of document.querySelectorAll('#menu button[data-p=erect]'))b.classList.remove('on');refreshVis();}
+function buildErTable(){let cum=0;const rows=ER_STEPS.map((S,i)=>{const w=S.join?MASS.grp.M01C.w+MASS.grp.M02C.w+MASS.blk.S01C.w:S.ids.reduce((a,id)=>a+MASS.blk[id].w,0);
+    if(!S.join)cum+=w;return [String(i+1),S.k,S.join?'M01C + M02C → M10C':S.ids.join(', '),S.where,f1(w),f1(w*(1+ER_MARGIN)),f1(cum*(1+ER_MARGIN)),S.t];});
+  fillTable('tEr',['단계','작업','블록','장소','순중량 (t)','인양 중량 (t, 할증 7 %)','누계 (t, 할증 7 %)','내용'],rows,i=>{erGo(i+1);document.querySelector('.viewer').scrollIntoView({behavior:'smooth'});});
+  const big=Math.max(...BLOCKS.map(b=>MASS.blk[b.id].w))*(1+ER_MARGIN);
+  document.getElementById('erNote').textContent=`탑재 순서는 H-220 BLOCK DIVISION의 ERECTION PLAN(M01C, M02C 그룹 조립 → M10C 결합, A01C 위 H01C, M02C 위 S01C, F01C)을 따랐다. 그룹 안의 블록 순서(이중저 먼저, 상부 나중)와 M10C 결합 뒤 선미·선수를 붙이는 순서는 일반적인 공법으로 정한 것이다. 단일 블록 최대 인양 중량은 할증 포함 약 ${f1(big)} t이고, 6단계의 M10C 결합은 그룹을 들지 않고 선대에서 맞대는 것으로 보았다. 중량에는 의장품과 인양 러그·보강재가 들어 있지 않다.`;}
+
+window.__hull={fbGo,fbExit,FAB_STEPS,fabLoads,LUGS,ER_STEPS,erGo,erExit,parts,labels,BLOCKS,setColorMode,goView,exportPDF:r=>exportPDF(r),openPop,CLIP,applyClip,secPts,frTxt,refreshVis,LV,get explode(){return explode},set explode(v){explode=v;refreshVis();},
+  set shellOpacity(v){shellOpacity=v;refreshVis();},zoomRect,pick,setProj,state:()=>({dl:dlState})};
+try{start();}catch(err){document.getElementById('busy').textContent='모형을 만들지 못했다: '+err.message;console.error(err);}
+}
+</script>
+
+</body>
+</html>

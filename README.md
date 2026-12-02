@@ -1,1 +1,5 @@
-# barge-3d
+# YU-1014 3000T BARGE HULL 3D
+
+효동 3,000T 바지선(YU-1014) 선체 3D 모형이다.
+
+PETER PARK
